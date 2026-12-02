@@ -1,0 +1,231 @@
+@{
+    ViewData["Title"] = "Cập nhật đầu sách";
+    ViewBag.Description = "Cập nhật thông tin thư mục, tác giả và phân loại của đầu sách.";
+}
+
+<div class="container-fluid">
+    <p class="text-secondary mb-3">@ViewBag.Description</p>
+
+    <div class="row justify-content-center">
+        <div class="col-12">
+            <form>
+                <section class="card" aria-labelledby="book-edit-title">
+                    <div class="card-header">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                            <div class="d-flex align-items-center gap-3">
+                                <i class="bi bi-pencil-square text-primary fs-4" aria-hidden="true"></i>
+                                <div>
+                                    <h2 id="book-edit-title" class="h5 mb-1">Thông tin đầu sách</h2>
+                                    <p class="text-secondary small mb-0">
+                                        Chỉnh sửa thông tin và quản lý tác giả, phân loại được gán.
+                                    </p>
+                                </div>
+                            </div>
+                            <a asp-controller="BookCopy" asp-action="Index" asp-route-bookId="1"
+                               class="btn btn-outline-primary">
+                                <i class="bi bi-upc-scan me-1" aria-hidden="true"></i>Quản lý bản sao
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="alert alert-light border d-flex flex-wrap align-items-center gap-2"
+                             role="status">
+                            <strong>Trạng thái:</strong>
+                            <span class="badge bg-success-subtle text-success-emphasis">Đang hoạt động</span>
+                            <small class="text-secondary">
+                                Muốn ngừng sử dụng đầu sách, dùng thao tác ngừng hoạt động ở danh sách.
+                            </small>
+                        </div>
+
+                        <h3 class="h6 mb-3">Thông tin thư mục</h3>
+                        <div class="mb-3">
+                            <label for="title" class="form-label">Tên sách <span class="text-danger">*</span></label>
+                            <input id="title" name="Title" type="text" class="form-control"
+                                   maxlength="300" value="Cho tôi xin một vé đi tuổi thơ" required autofocus />
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="subtitle" class="form-label">Tên phụ</label>
+                                <input id="subtitle" name="Subtitle" type="text" class="form-control"
+                                       maxlength="300" />
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="isbn" class="form-label">Mã ISBN</label>
+                                <input id="isbn" name="ISBN" type="text" class="form-control"
+                                       maxlength="20" />
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="publisherId" class="form-label">Nhà xuất bản</label>
+                                <select id="publisherId" name="PublisherId" class="form-select">
+                                    <option value="">Chọn nhà xuất bản</option>
+                                    <option value="1" selected>Nhà xuất bản Trẻ</option>
+                                    <option value="2">Nhà xuất bản Kim Đồng</option>
+                                    <option value="3">Nhà xuất bản Văn học</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="languageId" class="form-label">Ngôn ngữ</label>
+                                <select id="languageId" name="LanguageId" class="form-select">
+                                    <option value="">Chọn ngôn ngữ</option>
+                                    <option value="1" selected>Tiếng Việt</option>
+                                    <option value="2">Tiếng Anh</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="publicationYear" class="form-label">Năm xuất bản</label>
+                                <input id="publicationYear" name="PublicationYear" type="number"
+                                       class="form-control" min="1000" max="9999" />
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="edition" class="form-label">Ấn bản</label>
+                                <input id="edition" name="Edition" type="text" class="form-control"
+                                       maxlength="50" />
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="pageCount" class="form-label">Số trang</label>
+                                <input id="pageCount" name="PageCount" type="number"
+                                       class="form-control" min="1" />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Mô tả</label>
+                            <textarea id="description" name="Description" class="form-control"
+                                      rows="3" placeholder="Nhập nội dung giới thiệu đầu sách"></textarea>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="coverImagePath" class="form-label">Đường dẫn ảnh bìa</label>
+                            <input id="coverImagePath" name="CoverImagePath" type="text"
+                                   class="form-control" maxlength="500"
+                                   placeholder="Nhập đường dẫn ảnh bìa nếu có" />
+                        </div>
+
+                        <hr class="my-4" />
+
+                        <section class="mb-4" aria-labelledby="authors-title">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                                <div>
+                                    <h3 id="authors-title" class="h6 mb-1">Tác giả</h3>
+                                    <p class="small text-secondary mb-0">
+                                        Chọn tác giả trong danh sách bên phải, sau đó thêm vào đầu sách.
+                                    </p>
+                                </div>
+                                <span class="badge bg-light text-secondary border">Có thể chọn nhiều tác giả</span>
+                            </div>
+
+                            <div class="row g-3 align-items-stretch">
+                                <div class="col-12 col-lg-5">
+                                    <label for="assignedAuthors" class="form-label">Tác giả đã gán</label>
+                                    <select id="assignedAuthors" name="AssignedAuthorIds" class="form-select"
+                                            multiple size="6" aria-label="Danh sách tác giả đã gán">
+                                        <option value="1" selected>Nguyễn Nhật Ánh</option>
+                                        <option value="4">Tác giả cộng tác</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-lg-2 d-flex flex-row flex-lg-column justify-content-center align-items-center gap-2">
+                                    <button type="button" class="btn btn-outline-primary"
+                                            aria-label="Gán tác giả đã chọn">
+                                        <i class="bi bi-arrow-left d-none d-lg-inline" aria-hidden="true"></i>
+                                        <i class="bi bi-arrow-up d-lg-none" aria-hidden="true"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary"
+                                            aria-label="Gỡ tác giả đã chọn">
+                                        <i class="bi bi-arrow-right d-none d-lg-inline" aria-hidden="true"></i>
+                                        <i class="bi bi-arrow-down d-lg-none" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                                <div class="col-12 col-lg-5">
+                                    <label for="availableAuthors" class="form-label">Tác giả trong cơ sở dữ liệu</label>
+                                    <input id="authorSearch" name="authorSearch" type="search"
+                                           class="form-control mb-2" placeholder="Lọc theo tên tác giả"
+                                           aria-label="Lọc tác giả theo tên" />
+                                    <select id="availableAuthors" name="AvailableAuthorIds" class="form-select"
+                                            multiple size="4" aria-label="Tác giả có thể gán">
+                                        <option value="2">Tô Hoài</option>
+                                        <option value="3">Nam Cao</option>
+                                        <option value="5">Vũ Trọng Phụng</option>
+                                    </select>
+                                    <div class="input-group mt-2">
+                                        <label class="input-group-text" for="quickAuthorName">Thêm nhanh</label>
+                                        <input id="quickAuthorName" name="quickAuthorName" type="text"
+                                               class="form-control" placeholder="Tên tác giả" />
+                                        <button type="button" class="btn btn-outline-secondary">
+                                            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Thêm
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <hr class="my-4" />
+
+                        <section aria-labelledby="categories-title">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                                <div>
+                                    <h3 id="categories-title" class="h6 mb-1">Phân loại</h3>
+                                    <p class="small text-secondary mb-0">
+                                        Chuyển phân loại giữa danh sách đã gán và danh sách chưa gán.
+                                    </p>
+                                </div>
+                                <span class="badge bg-light text-secondary border">Có thể chọn nhiều phân loại</span>
+                            </div>
+
+                            <div class="row g-3 align-items-stretch">
+                                <div class="col-12 col-lg-5">
+                                    <label for="assignedCategories" class="form-label">Phân loại đã gán</label>
+                                    <select id="assignedCategories" name="AssignedCategoryIds" class="form-select"
+                                            multiple size="5" aria-label="Danh sách phân loại đã gán">
+                                        <option value="1" selected>Văn học</option>
+                                        <option value="4" selected>Văn học thiếu nhi</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-lg-2 d-flex flex-row flex-lg-column justify-content-center align-items-center gap-2">
+                                    <button type="button" class="btn btn-outline-primary"
+                                            aria-label="Gán phân loại đã chọn">
+                                        <i class="bi bi-arrow-left d-none d-lg-inline" aria-hidden="true"></i>
+                                        <i class="bi bi-arrow-up d-lg-none" aria-hidden="true"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary"
+                                            aria-label="Gỡ phân loại đã chọn">
+                                        <i class="bi bi-arrow-right d-none d-lg-inline" aria-hidden="true"></i>
+                                        <i class="bi bi-arrow-down d-lg-none" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                                <div class="col-12 col-lg-5">
+                                    <label for="availableCategories" class="form-label">Phân loại chưa gán</label>
+                                    <input id="categorySearch" name="categorySearch" type="search"
+                                           class="form-control mb-2" placeholder="Lọc theo tên phân loại"
+                                           aria-label="Lọc phân loại theo tên" />
+                                    <select id="availableCategories" name="AvailableCategoryIds" class="form-select"
+                                            multiple size="5" aria-label="Phân loại có thể gán">
+                                        <option value="2">Lịch sử</option>
+                                        <option value="3">Khoa học</option>
+                                        <option value="5">Văn hóa</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+
+                    <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <a asp-controller="Book" asp-action="Index" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Quay lại danh sách
+                        </a>
+                        <button type="button" class="btn btn-dark">
+                            <i class="bi bi-check-lg me-1" aria-hidden="true"></i>Lưu thay đổi
+                        </button>
+                    </div>
+                </section>
+            </form>
+        </div>
+    </div>
+</div>

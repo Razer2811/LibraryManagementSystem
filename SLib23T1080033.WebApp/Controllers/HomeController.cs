@@ -5,6 +5,7 @@ using System.Diagnostics;
 
 namespace SLib23T1080033.WebApp.Controllers
 {
+    [Microsoft.AspNetCore.Authorization.Authorize]
     public class HomeController : Controller
     {
         private readonly ILogger<HomeController> _logger;

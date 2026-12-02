@@ -6,7 +6,7 @@ using SLib23T1080033.Models.DTOs;
 using SLib23T1080033.Models.Entities;
 
 namespace SLib23T1080033.WebApp.Controllers;
-[Authorize(Roles = $"{WebUserRoles.Administrator}")]
+[Authorize(Roles = $"{WebUserRoles.Administrator},{WebUserRoles.Librarian},{WebUserRoles.Employee}")]
 public class MemberController(MemberService memberService, MemberTypeService memberTypeService) : Controller
 {
     [HttpGet]

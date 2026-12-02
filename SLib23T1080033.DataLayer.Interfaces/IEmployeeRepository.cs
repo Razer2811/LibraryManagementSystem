@@ -11,8 +11,8 @@ public interface IEmployeeRepository
         int pageSize);
 
     Task<EmployeeDTO?> GetAsync(int id);
-    Task<int> AddAsync(EmployeeDTO employee);
-    Task<int> UpdateAsync(EmployeeDTO employee);
+    Task<int> AddAsync(EmployeeDTO employee, string password, string roleName);
+    Task<int> UpdateAsync(EmployeeDTO employee, string? newPassword);
     Task<int> UpdateWorkingStatusAsync(int id, bool currentValue, bool newValue);
     Task<int> DeleteAsync(int id);
     Task<bool> IsInUseAsync(int id);

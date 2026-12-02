@@ -27,6 +27,8 @@ public class WebUserData
         {
             List<Claim> claims = new List<Claim>()
             {
+                new Claim(ClaimTypes.NameIdentifier, UserId ?? ""),
+                new Claim(ClaimTypes.Name, UserName ?? ""),
                 new Claim(nameof(UserId), UserId ?? ""),
                 new Claim(nameof(UserName), UserName ?? ""),
                 new Claim(nameof(DisplayName), DisplayName ?? ""),
@@ -59,11 +61,17 @@ public class WebUserRoles
     /// <summary>
     /// Quản trị
     /// </summary>
-    public const string Administrator = "admin";
+    public const string Administrator = "Administrator";
+
+    /// <summary>
+    /// Thủ thư
+    /// </summary>
+    public const string Librarian = "Librarian";
+
     /// <summary>
     /// Nhân viên
     /// </summary>
-    public const string Employee = "employee";
+    public const string Employee = "Employee";
 }
 
 /// <summary>

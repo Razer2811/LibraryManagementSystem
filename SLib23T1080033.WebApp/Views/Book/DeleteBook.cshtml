@@ -1,0 +1,50 @@
+@{
+    ViewData["Title"] = "Ngừng hoạt động đầu sách";
+    ViewBag.Description = "Xác nhận ngừng sử dụng đầu sách.";
+}
+
+<div class="container-fluid">
+    <p class="text-secondary mb-3">@ViewBag.Description</p>
+
+    <div class="row justify-content-center">
+        <div class="col-xl-7 col-lg-9">
+            <section class="card border-danger-subtle" aria-labelledby="deactivate-book-title">
+                <div class="card-header bg-danger text-white">
+                    <h2 id="deactivate-book-title" class="h5 mb-0">
+                        <i class="bi bi-archive me-2" aria-hidden="true"></i>Ngừng hoạt động đầu sách
+                    </h2>
+                </div>
+                <div class="card-body">
+                    <p class="mb-3">
+                        Đầu sách sẽ được đánh dấu <code>IsActive = false</code>. Bản ghi và lịch sử bản sao
+                        vẫn được giữ lại; thao tác này không xóa dữ liệu khỏi cơ sở dữ liệu.
+                    </p>
+
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">Tên sách</dt>
+                        <dd class="col-sm-8">Cho tôi xin một vé đi tuổi thơ</dd>
+
+                        <dt class="col-sm-4">Tác giả</dt>
+                        <dd class="col-sm-8">Nguyễn Nhật Ánh</dd>
+
+                        <dt class="col-sm-4">Nhà xuất bản</dt>
+                        <dd class="col-sm-8">Nhà xuất bản Trẻ</dd>
+
+                        <dt class="col-sm-4">Trạng thái hiện tại</dt>
+                        <dd class="col-sm-8">
+                            <span class="badge bg-success-subtle text-success-emphasis">Đang hoạt động</span>
+                        </dd>
+                    </dl>
+                </div>
+                <div class="card-footer d-flex flex-wrap justify-content-between gap-2">
+                    <a asp-controller="Book" asp-action="Index" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Hủy và quay lại
+                    </a>
+                    <button type="button" class="btn btn-danger">
+                        <i class="bi bi-archive me-1" aria-hidden="true"></i>Xác nhận ngừng hoạt động
+                    </button>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>

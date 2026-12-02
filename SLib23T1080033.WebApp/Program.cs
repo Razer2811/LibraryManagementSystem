@@ -2,6 +2,7 @@
 using SLib23T1080033.BusinessLayer;
 using SLib23T1080033.DataLayer.Interfaces;
 using SLib23T1080033.DataLayer.SQLServer;
+using SLib23T1080033.WebApp.Application;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,10 +18,11 @@ builder.Services
     .AddCookie(options =>
     {
         options.LoginPath = "/Account/Login";
-        options.AccessDeniedPath = "/Account/   ";
+        options.AccessDeniedPath = "/Account/AccessDenied";
         options.Cookie.Name = "SLib23T1080033.Auth";
 
         options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
     });
@@ -30,6 +32,8 @@ builder.Services.AddAuthorization();
 
 // Đăng ký DbHelper
 builder.Services.AddScoped<DbHelper>();
+builder.Services.AddScoped<IAccountRepository, AccountRepository>();
+builder.Services.AddScoped<BootstrapAdministratorProvisioner>();
 
 // Đăng ký AuthorRepository và AuthorService
 builder.Services.AddScoped<IAuthorRepository, AuthorRepository>();
@@ -64,6 +68,13 @@ builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
 builder.Services.AddScoped<EmployeeService>();
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    await scope.ServiceProvider
+        .GetRequiredService<BootstrapAdministratorProvisioner>()
+        .ProvisionAsync();
+}
 
 // Cấu hình HTTP request pipeline
 if (!app.Environment.IsDevelopment())

@@ -41,20 +41,33 @@ public class EmployeeService
             ?? throw new KeyNotFoundException("Không tìm thấy nhân viên.");
     }
 
-    public async Task AddAsync(EmployeeDTO employee)
+    public async Task AddAsync(
+        EmployeeDTO employee,
+        string password,
+        string roleName)
     {
         ValidateEmployee(employee);
+        if (string.IsNullOrWhiteSpace(password) || password.Length > 50)
+            throw new ArgumentException("Mật khẩu nhân viên chưa được thiết lập.");
+        if (roleName is not ("Administrator" or "Librarian" or "Employee"))
+            throw new ArgumentException("Role nhân viên không hợp lệ.");
+
         NormalizeEmployee(employee);
         employee.IsWorking = true;
 
-        if (await _repository.AddAsync(employee) == 0)
+        if (await _repository.AddAsync(employee, password, roleName) == 0)
             throw new InvalidOperationException("Không thể thêm nhân viên.");
     }
 
-    public async Task UpdateAsync(int id, EmployeeDTO submittedEmployee)
+    public async Task UpdateAsync(
+        int id,
+        EmployeeDTO submittedEmployee,
+        string? newPassword = null)
     {
         ValidateId(id);
         ValidateEmployee(submittedEmployee);
+        if (newPassword is { Length: > 50 })
+            throw new ArgumentException("Mật khẩu không được vượt quá 50 ký tự.");
         NormalizeEmployee(submittedEmployee);
 
         var existing = await _repository.GetAsync(id)
@@ -67,7 +80,7 @@ public class EmployeeService
         existing.Phone = submittedEmployee.Phone;
         existing.Address = submittedEmployee.Address;
 
-        if (await _repository.UpdateAsync(existing) == 0)
+        if (await _repository.UpdateAsync(existing, newPassword) == 0)
             throw new InvalidOperationException("Không thể cập nhật nhân viên.");
     }
 

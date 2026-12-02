@@ -79,21 +79,60 @@ public class EmployeeRepository : IEmployeeRepository
             sql, new { Id = id });
     }
 
-    public async Task<int> AddAsync(EmployeeDTO employee)
+    public async Task<int> AddAsync(
+        EmployeeDTO employee,
+        string password,
+        string roleName)
     {
         using var connection = _dbHelper.GetConnection();
+        await connection.OpenAsync();
+        using var transaction = await connection.BeginTransactionAsync();
 
-        const string sql = """
+        const string insertEmployeeSql = """
             INSERT INTO dbo.Employees
-                (FirstName, LastName, DateOfBirth, Email, Phone, Address, IsWorking)
+                (FirstName, LastName, DateOfBirth, Email, Phone, Address,
+                 [Password], IsWorking)
+            OUTPUT INSERTED.EmployeeId
             VALUES
-                (@FirstName, @LastName, @DateOfBirth, @Email, @Phone, @Address, @IsWorking)
+                (@FirstName, @LastName, @DateOfBirth, @Email, @Phone, @Address,
+                 @Password, @IsWorking)
             """;
 
-        return await connection.ExecuteAsync(sql, employee);
+        var employeeId = await connection.QuerySingleAsync<int>(
+            insertEmployeeSql,
+            new
+            {
+                employee.FirstName,
+                employee.LastName,
+                employee.DateOfBirth,
+                employee.Email,
+                employee.Phone,
+                employee.Address,
+                Password = password,
+                employee.IsWorking
+            },
+            transaction);
+
+        const string insertRoleSql = """
+            INSERT INTO dbo.EmployeeRoles (EmployeeId, RoleId)
+            SELECT @EmployeeId, RoleId
+            FROM dbo.Roles
+            WHERE RoleName = @RoleName AND IsActive = 1
+            """;
+
+        var assignedRoles = await connection.ExecuteAsync(
+            insertRoleSql,
+            new { EmployeeId = employeeId, RoleName = roleName },
+            transaction);
+
+        if (assignedRoles != 1)
+            throw new InvalidOperationException("Không tìm thấy role hợp lệ để gán cho nhân viên.");
+
+        await transaction.CommitAsync();
+        return 1;
     }
 
-    public async Task<int> UpdateAsync(EmployeeDTO employee)
+    public async Task<int> UpdateAsync(EmployeeDTO employee, string? newPassword)
     {
         using var connection = _dbHelper.GetConnection();
 
@@ -104,11 +143,22 @@ public class EmployeeRepository : IEmployeeRepository
                 DateOfBirth = @DateOfBirth,
                 Email = @Email,
                 Phone = @Phone,
-                Address = @Address
+                Address = @Address,
+                [Password] = COALESCE(@NewPassword, [Password])
             WHERE EmployeeId = @EmployeeId
             """;
 
-        return await connection.ExecuteAsync(sql, employee);
+        return await connection.ExecuteAsync(sql, new
+        {
+            employee.FirstName,
+            employee.LastName,
+            employee.DateOfBirth,
+            employee.Email,
+            employee.Phone,
+            employee.Address,
+            employee.EmployeeId,
+            NewPassword = newPassword
+        });
     }
 
     public async Task<int> UpdateWorkingStatusAsync(
@@ -136,13 +186,25 @@ public class EmployeeRepository : IEmployeeRepository
     public async Task<int> DeleteAsync(int id)
     {
         using var connection = _dbHelper.GetConnection();
+        await connection.OpenAsync();
+        using var transaction = await connection.BeginTransactionAsync();
 
-        const string sql = """
+        const string deleteRolesSql = """
+            DELETE FROM dbo.EmployeeRoles
+            WHERE EmployeeId = @Id
+            """;
+
+        await connection.ExecuteAsync(deleteRolesSql, new { Id = id }, transaction);
+
+        const string deleteEmployeeSql = """
             DELETE FROM dbo.Employees
             WHERE EmployeeId = @Id
             """;
 
-        return await connection.ExecuteAsync(sql, new { Id = id });
+        var affected = await connection.ExecuteAsync(
+            deleteEmployeeSql, new { Id = id }, transaction);
+        await transaction.CommitAsync();
+        return affected;
     }
 
     public async Task<bool> IsInUseAsync(int id)

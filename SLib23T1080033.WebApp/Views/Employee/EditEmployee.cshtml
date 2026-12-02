@@ -1,4 +1,4 @@
-@model SLib23T1080033.Models.DTOs.EmployeeDTO
+@model SLib23T1080033.WebApp.Models.EditEmployeeViewModel
 
 @{
     ViewData["Title"] = "Sửa nhân viên";
@@ -70,6 +70,16 @@
                                     <input asp-for="Address" class="form-control" maxlength="255" />
                                     <span asp-validation-for="Address" class="text-danger small"></span>
                                 </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label asp-for="NewPassword" class="form-label">Đặt lại mật khẩu (không bắt buộc)</label>
+                                <input asp-for="NewPassword" type="password" class="form-control"
+                                       autocomplete="new-password" maxlength="50" />
+                                <span asp-validation-for="NewPassword" class="text-danger small"></span>
+                                <small class="form-text text-muted">
+                                    Để trống nếu không đổi mật khẩu; tối đa 50 ký tự.
+                                </small>
                             </div>
                         </div>
                         <div class="card-footer d-flex flex-wrap gap-2">

@@ -1,11 +1,16 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SLib23T1080033.BusinessLayer;
+using SLib23T1080033.Models.Entities;
 using SLib23T1080033.Models.DTOs;
+using SLib23T1080033.WebApp.Models;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace SLib23T1080033.WebApp.Controllers;
 
-public class EmployeeController(EmployeeService employeeService) : Controller
+[Authorize(Roles = $"{WebUserRoles.Administrator}")]
+public class EmployeeController(
+    EmployeeService employeeService) : Controller
 {
     [Authorize]
     [HttpGet]
@@ -40,26 +45,49 @@ public class EmployeeController(EmployeeService employeeService) : Controller
     [HttpGet]
     public IActionResult CreateEmployee()
     {
-        return View(new EmployeeDTO());
+        var model = new CreateEmployeeViewModel();
+        LoadRoles(model.RoleName);
+        return View(model);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CreateEmployee(EmployeeDTO employee)
+    public async Task<IActionResult> CreateEmployee(CreateEmployeeViewModel model)
     {
         if (!ModelState.IsValid)
-            return View(employee);
+        {
+            LoadRoles(model.RoleName);
+            return View(model);
+        }
+
+        if (model.RoleName is not (
+            WebUserRoles.Administrator or WebUserRoles.Librarian or WebUserRoles.Employee))
+        {
+            ModelState.AddModelError(nameof(model.RoleName), "Role không hợp lệ.");
+            LoadRoles(model.RoleName);
+            return View(model);
+        }
 
         try
         {
-            await employeeService.AddAsync(employee);
+            var employee = new EmployeeDTO
+            {
+                FirstName = model.FirstName,
+                LastName = model.LastName,
+                DateOfBirth = model.DateOfBirth,
+                Email = model.Email,
+                Phone = model.Phone,
+                Address = model.Address
+            };
+            await employeeService.AddAsync(employee, model.InitialPassword, model.RoleName);
             TempData["SuccessMessage"] = "Thêm nhân viên thành công.";
             return RedirectToAction(nameof(Index));
         }
         catch (Exception ex)
         {
             ModelState.AddModelError(string.Empty, ex.Message);
-            return View(employee);
+            LoadRoles(model.RoleName);
+            return View(model);
         }
     }
 
@@ -68,7 +96,18 @@ public class EmployeeController(EmployeeService employeeService) : Controller
     {
         try
         {
-            return View(await employeeService.GetAsync(id));
+            var employee = await employeeService.GetAsync(id);
+            return View(new EditEmployeeViewModel
+            {
+                EmployeeId = employee.EmployeeId,
+                FirstName = employee.FirstName,
+                LastName = employee.LastName,
+                DateOfBirth = employee.DateOfBirth,
+                Email = employee.Email,
+                Phone = employee.Phone,
+                Address = employee.Address,
+                IsWorking = employee.IsWorking
+            });
         }
         catch (Exception ex)
         {
@@ -79,7 +118,7 @@ public class EmployeeController(EmployeeService employeeService) : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> EditEmployee(int id, EmployeeDTO employee)
+    public async Task<IActionResult> EditEmployee(int id, EditEmployeeViewModel employee)
     {
         if (id != employee.EmployeeId)
             return BadRequest();
@@ -89,7 +128,11 @@ public class EmployeeController(EmployeeService employeeService) : Controller
 
         try
         {
-            await employeeService.UpdateAsync(id, employee);
+            var newPassword = string.IsNullOrWhiteSpace(employee.NewPassword)
+                ? null
+                : employee.NewPassword;
+
+            await employeeService.UpdateAsync(id, employee, newPassword);
             TempData["SuccessMessage"] = "Cập nhật nhân viên thành công.";
             return RedirectToAction(nameof(Index));
         }
@@ -148,5 +191,19 @@ public class EmployeeController(EmployeeService employeeService) : Controller
         }
 
         return RedirectToAction(nameof(Index));
+    }
+
+    private void LoadRoles(string? selectedRole)
+    {
+        ViewBag.Roles = new SelectList(
+            new[]
+            {
+                new { RoleName = WebUserRoles.Employee, DisplayName = "Nhân viên" },
+                new { RoleName = WebUserRoles.Librarian, DisplayName = "Thủ thư" },
+                new { RoleName = WebUserRoles.Administrator, DisplayName = "Quản trị viên" }
+            },
+            "RoleName",
+            "DisplayName",
+            selectedRole);
     }
 }

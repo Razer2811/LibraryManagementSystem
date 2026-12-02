@@ -5,6 +5,7 @@ using SLib23T1080033.Models.Entities;
 
 namespace SLib23T1080033.WebApp.Controllers;
 
+[Authorize(Roles = $"{WebUserRoles.Administrator}")]
 public class LocationController(LocationService locationService) : Controller
 {
     [Authorize]

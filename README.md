@@ -7,6 +7,24 @@ Library Management System built with ASP.NET Core MVC, Clean Architecture, and S
 
 ---
 
+## Xác thực và phân quyền
+
+1. Chạy `Database/AuthorizationSetup.sql` trên `LibraryManagementDB` sau khi tạo bảng `Employees`. Script bổ sung `Roles`, `EmployeeRoles`, các role `Administrator`/`Librarian`/`Employee`, và gán role `Employee` cho nhân viên đang làm việc chưa có role.
+2. Cấu hình `BootstrapAdmin__Email`, `BootstrapAdmin__Password`, `BootstrapAdmin__FirstName` và `BootstrapAdmin__LastName` bằng environment variables hoặc .NET User Secrets (khởi tạo User Secrets cho project trước). Mật khẩu cần không quá 50 ký tự theo cột `Employees.Password`; không đưa thông tin này vào Git.
+3. Khởi động ứng dụng để tạo tài khoản quản trị bootstrap. Tài khoản hiện có cùng email được gán role admin; mật khẩu chỉ được đặt nếu cột `Password` chưa có giá trị.
+4. Quản trị viên có thể tạo tài khoản nhân viên, chọn role hoặc đặt lại mật khẩu trong màn hình Quản lý nhân viên. Đăng nhập đối chiếu trực tiếp với `Employees.Password`.
+
+> Cách lưu mật khẩu dạng chữ thường chỉ phù hợp để thử nghiệm theo database hiện tại, không an toàn cho dữ liệu thật.
+
+| Chức năng | Administrator | Librarian | Employee |
+|---|---:|---:|---:|
+| Quản lý nhân viên và danh mục cấu hình | Có | Không | Không |
+| Quản lý sách, độc giả, mượn và trả | Có | Có | Có |
+
+Server kiểm tra role trên controller; việc ẩn mục menu chỉ hỗ trợ giao diện, không thay thế kiểm tra quyền.
+
+---
+
 ## 📌 1. Thông tin chung về Học phần
 
 * **Tên học phần:** Lập trình ứng dụng Web (Web Application Programming)

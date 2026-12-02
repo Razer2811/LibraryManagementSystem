@@ -4,7 +4,7 @@
     <div class="sidebar-brand">
         <a href="#" class="brand-link">
             <img src="~/favicon.ico" alt="Logo" class="brand-image opacity-75 shadow" />
-            <span class="brand-text fw-light">SLib</span>
+            <span class="brand-text fw-light">SLib.23T1080033</span>
         </a>
     </div>
     <!--end::Sidebar Brand-->
@@ -22,53 +22,56 @@
                     </a>
                 </li>
 
-                <li class="nav-item menu-open">
-                    <a href="#" class="nav-link active">
-                        <i class="bi bi-folder"></i>
-                        <p>
-                            Danh mục dữ liệu
-                            <i class="nav-arrow bi bi-chevron-right"></i>
-                        </p>
-                    </a>
-                    <ul class="nav nav-treeview">
-                        <li class="nav-item">
-                            <a href="~/Publisher" class="nav-link">
-                                <i class="bi bi-building"></i>
-                                <p>Nhà xuất bản</p>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a href="~/Author" class="nav-link">
-                                <i class="bi bi-person-badge"></i>
-                                <p>Tác giả</p>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a href="~/Category" class="nav-link">
-                                <i class="bi bi-tags"></i>
-                                <p>Phân loại sách</p>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a href="~/Language" class="nav-link">
-                                <i class="bi bi-translate"></i>
-                                <p>Ngôn ngữ</p>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a href="~/MemberType" class="nav-link">
-                                <i class="bi bi-people"></i>
-                                <p>Phân loại độc giả</p>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a href="~/Location" class="nav-link">
-                                <i class="bi bi-archive"></i>
-                                <p>Nơi lưu trữ sách</p>
-                            </a>
-                        </li>
-                    </ul>
-                </li>
+                @if (User.IsInRole(WebUserRoles.Administrator))
+                {
+                    <li class="nav-item menu-open">
+                        <a href="#" class="nav-link active">
+                            <i class="bi bi-folder"></i>
+                            <p>
+                                Danh mục dữ liệu
+                                <i class="nav-arrow bi bi-chevron-right"></i>
+                            </p>
+                        </a>
+                        <ul class="nav nav-treeview">
+                            <li class="nav-item">
+                                <a href="~/Publisher" class="nav-link">
+                                    <i class="bi bi-building"></i>
+                                    <p>Nhà xuất bản</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="~/Author" class="nav-link">
+                                    <i class="bi bi-person-badge"></i>
+                                    <p>Tác giả</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="~/Category" class="nav-link">
+                                    <i class="bi bi-tags"></i>
+                                    <p>Phân loại sách</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="~/Language" class="nav-link">
+                                    <i class="bi bi-translate"></i>
+                                    <p>Ngôn ngữ</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="~/MemberType" class="nav-link">
+                                    <i class="bi bi-people"></i>
+                                    <p>Phân loại độc giả</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="~/Location" class="nav-link">
+                                    <i class="bi bi-archive"></i>
+                                    <p>Nơi lưu trữ sách</p>
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                }
 
                 <li class="nav-item menu-open">
                     <a href="#" class="nav-link active">
@@ -91,12 +94,15 @@
                                 <p>Quản lý độc giả</p>
                             </a>
                         </li>
-                        <li class="nav-item">
-                            <a href="~/Employee" class="nav-link">
-                                <i class="bi bi-person-workspace"></i>
-                                <p>Quản lý nhân viên</p>
-                            </a>
-                        </li>
+                        @if (User.IsInRole(WebUserRoles.Administrator))
+                        {
+                            <li class="nav-item">
+                                <a href="~/Employee" class="nav-link">
+                                    <i class="bi bi-person-workspace"></i>
+                                    <p>Quản lý nhân viên</p>
+                                </a>
+                            </li>
+                        }
                         <li class="nav-item">
                             <a href="~/Borrowing" class="nav-link">
                                 <i class="bi bi-journal-arrow-up"></i>

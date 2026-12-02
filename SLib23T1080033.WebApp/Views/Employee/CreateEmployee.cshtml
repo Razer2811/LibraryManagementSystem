@@ -1,4 +1,4 @@
-@model SLib23T1080033.Models.DTOs.EmployeeDTO
+@model SLib23T1080033.WebApp.Models.CreateEmployeeViewModel
 
 @{
     ViewData["Title"] = "Thêm nhân viên";
@@ -63,9 +63,24 @@
                                 </div>
                             </div>
 
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label asp-for="InitialPassword" class="form-label">Mật khẩu khởi tạo</label>
+                                    <input asp-for="InitialPassword" type="password" class="form-control"
+                                           autocomplete="new-password" maxlength="50" required />
+                                    <span asp-validation-for="InitialPassword" class="text-danger small"></span>
+                                    <small class="form-text text-muted">Tối đa 50 ký tự theo cấu trúc database hiện tại.</small>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label asp-for="RoleName" class="form-label">Phân quyền</label>
+                                    <select asp-for="RoleName" asp-items="ViewBag.Roles" class="form-select"></select>
+                                    <span asp-validation-for="RoleName" class="text-danger small"></span>
+                                </div>
+                            </div>
+
                             <div class="alert alert-light border mb-0">
                                 <i class="bi bi-info-circle me-1"></i>
-                                Nhân viên mới được tạo ở trạng thái đang làm việc. Mật khẩu không được quản lý tại màn hình này.
+                                Mật khẩu được lưu trong cột Password theo cấu trúc database hiện tại.
                             </div>
                         </div>
                         <div class="card-footer d-flex flex-wrap gap-2">

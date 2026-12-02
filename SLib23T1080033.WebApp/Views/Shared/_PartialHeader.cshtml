@@ -95,7 +95,10 @@
                     <!--begin::Menu Footer-->
                     <li class="user-footer">
                         <a href="#" class="btn btn-default btn-flat">Đổi mật khẩu</a>
-                        <a href="/Account/Logout" class="btn btn-default btn-flat float-end">Thoát</a>
+                        <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-default btn-flat float-end">Thoát</button>
+                        </form>
                     </li>
                     <!--end::Menu Footer-->
                 </ul>
