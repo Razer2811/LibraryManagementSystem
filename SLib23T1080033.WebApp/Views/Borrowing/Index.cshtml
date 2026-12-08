@@ -1,49 +1,129 @@
-﻿@{
+@{
     ViewBag.Title = "Quản lý mượn sách";
-    ViewBag.Description = "Theo dõi các lượt mượn và thời hạn trả tài liệu.";
+    ViewBag.Description = "Theo dõi các lượt mượn, thời hạn trả và tình trạng lưu thông tài liệu.";
 }
 
-<p class="text-secondary mb-3">@ViewBag.Description</p>
-<div class="editorial-page">
-    <section class="editorial-hero">
+<div class="container-fluid editorial-page">
+    <section class="editorial-hero" aria-labelledby="borrowing-hero-title">
         <div>
-            <p class="editorial-kicker">04 / Những chuyến đi</p>
-            <h1 class="editorial-title">Một cuốn sách chỉ thật sự sống khi được chuyền tay.</h1>
-            <p class="editorial-lede">Theo dõi các lượt mượn bằng một dòng chảy trực quan, nhẹ nhàng và không bỏ sót nhịp nào.</p>
+            <p class="editorial-kicker">Lưu thông · Mượn sách</p>
+            <h2 id="borrowing-hero-title" class="editorial-title">Một cuốn sách chỉ thật sự sống khi được chuyền tay.</h2>
+            <p class="editorial-lede">
+                Theo dõi các lượt mượn rõ ràng, kiểm soát hạn trả kịp thời và hỗ trợ độc giả nhanh chóng ngay tại quầy.
+            </p>
             <div class="editorial-actions">
-                <a class="btn btn-primary" href="#borrowing-list"><i class="bi bi-journal-plus me-1"></i> Tạo lượt mượn</a>
-                <a class="btn btn-outline-secondary" href="#borrowing-list">Lịch sử mượn</a>
+                <a class="btn btn-primary" href="#borrowing-list">
+                    <i class="bi bi-journal-plus" aria-hidden="true"></i>Tạo lượt mượn
+                </a>
+                <a class="btn btn-outline-secondary" href="#borrowing-list">
+                    <i class="bi bi-clock-history" aria-hidden="true"></i>Lịch sử mượn
+                </a>
             </div>
         </div>
         <div class="editorial-note">
             <strong>Luân chuyển là nhịp thở của kho sách.</strong>
-            Mỗi lượt mượn là một lời hẹn để tri thức tiếp tục hành trình.
+            Mỗi lượt mượn được ghi nhận đầy đủ mã độc giả, mã vạch bản sao và hạn trả để quá trình đối chiếu luôn nhẹ nhàng.
         </div>
     </section>
 
-    <section class="editorial-section" id="borrowing-list">
+    <section id="borrowing-list" aria-label="Danh sách lượt mượn">
         <div class="row g-4">
             <div class="col-lg-8">
-                <div class="editorial-panel">
-                    <div class="editorial-section-heading"><h2>Đang được mượn</h2><span>Circulation</span></div>
-                    <table class="editorial-quiet-table">
-                        <thead><tr><th>Độc giả</th><th>Tài liệu</th><th>Hạn trả</th></tr></thead>
-                        <tbody>
-                            <tr><td><strong>Nguyễn An</strong><small class="d-block text-muted">Mã TV-001</small></td><td>Những mùa đọc</td><td><span class="editorial-pill">12.06.2026</span></td></tr>
-                            <tr><td><strong>Lê Hà</strong><small class="d-block text-muted">Mã TV-014</small></td><td>Design of Everyday Things</td><td><span class="editorial-pill">16.06.2026</span></td></tr>
-                            <tr><td><strong>Trần Minh</strong><small class="d-block text-muted">Mã TV-028</small></td><td>Lịch sử thế giới</td><td><span class="editorial-pill">18.06.2026</span></td></tr>
-                        </tbody>
-                    </table>
+                <div class="card">
+                    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div>
+                            <h3 class="card-title">Đang được mượn</h3>
+                            <small class="text-secondary">Dữ liệu minh họa cho quy trình lưu thông</small>
+                        </div>
+                        <span class="badge bg-primary-subtle">Circulation</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Độc giả</th>
+                                        <th>Tài liệu</th>
+                                        <th>Hạn trả</th>
+                                        <th>Trạng thái</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold text-dark">Nguyễn An</div>
+                                            <small class="text-secondary tabular-nums">Mã TV-001</small>
+                                        </td>
+                                        <td>Những mùa đọc</td>
+                                        <td class="tabular-nums text-nowrap">12/06/2026</td>
+                                        <td>
+                                            <span class="badge bg-primary-subtle">
+                                                <span class="slib-status-dot" aria-hidden="true"></span>Đang mượn
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold text-dark">Lê Hà</div>
+                                            <small class="text-secondary tabular-nums">Mã TV-014</small>
+                                        </td>
+                                        <td>Design of Everyday Things</td>
+                                        <td class="tabular-nums text-nowrap">16/06/2026</td>
+                                        <td>
+                                            <span class="badge bg-warning-subtle">
+                                                <span class="slib-status-dot" aria-hidden="true"></span>Sắp đến hạn
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold text-dark">Trần Minh</div>
+                                            <small class="text-secondary tabular-nums">Mã TV-028</small>
+                                        </td>
+                                        <td>Lịch sử thế giới</td>
+                                        <td class="tabular-nums text-nowrap">18/06/2026</td>
+                                        <td>
+                                            <span class="badge bg-primary-subtle">
+                                                <span class="slib-status-dot" aria-hidden="true"></span>Đang mượn
+                                            </span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
             </div>
+
             <div class="col-lg-4">
-                <div class="editorial-panel h-100">
-                    <h3>Nhịp vận hành</h3>
-                    <p>Các chỉ số thực tế sẽ xuất hiện khi module mượn sách được kết nối.</p>
-                    <div class="editorial-stat mt-4"><strong>—</strong><span>Đang mượn</span></div>
-                    <div class="editorial-stat"><strong>—</strong><span>Sắp đến hạn</span></div>
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <span class="slib-header-icon warm" aria-hidden="true"><i class="bi bi-activity"></i></span>
+                            Nhịp vận hành
+                        </h3>
+                    </div>
+                    <div class="card-body d-flex flex-column gap-3">
+                        <p class="small text-secondary mb-1">
+                            Các chỉ số thực tế sẽ tự động cập nhật khi module mượn sách được kết nối dữ liệu.
+                        </p>
+                        <div class="editorial-stat-card">
+                            <div>
+                                <strong class="tabular-nums">—</strong>
+                                <span>Đang mượn</span>
+                            </div>
+                            <span class="slib-header-icon" aria-hidden="true"><i class="bi bi-journal-arrow-up"></i></span>
+                        </div>
+                        <div class="editorial-stat-card">
+                            <div>
+                                <strong class="tabular-nums">—</strong>
+                                <span>Sắp đến hạn trả</span>
+                            </div>
+                            <span class="slib-header-icon warm" aria-hidden="true"><i class="bi bi-calendar-event"></i></span>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
+    </section>
 </div>

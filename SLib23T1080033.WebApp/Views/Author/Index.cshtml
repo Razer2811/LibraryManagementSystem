@@ -1,192 +1,105 @@
-﻿@model IEnumerable<Author>
+@model IEnumerable<Author>
 
 @{
     ViewBag.Title = "Quản lý tác giả";
-    ViewBag.Description = "Tra cứu và quản lý thông tin tác giả của các đầu sách.";
+    ViewBag.Description = "Tra cứu và quản lý hồ sơ, tiểu sử các tác giả của thư viện.";
 }
 
-<!-- Views/Author/Index.cshtml : phần nội dung nằm trong layout AdminLTE -->
-<!-- Tiêu đề + breadcrumb -->
-<div class="app-content-header">
-    <div class="container-fluid">
-        <div class="row align-items-center">
-            
-            <div class="col-sm-2">
-                <ol class="breadcrumb float-sm-end mb-0">
-                    <li class="breadcrumb-item"><a href="/">Trang chủ</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">Tác giả</li>
-                </ol>
+<div class="container-fluid">
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle me-2" aria-hidden="true"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-circle me-2" aria-hidden="true"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+        </div>
+    }
+
+    <section class="card" aria-label="Danh sách tác giả">
+        <div class="card-header">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <form method="get" asp-action="Index" class="flex-grow-1" style="max-width: 440px;">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+                        <input type="search" name="keyword" class="form-control"
+                               value="@ViewBag.Keyword"
+                               placeholder="Tìm theo tên tác giả..."
+                               aria-label="Từ khóa tìm kiếm" />
+                        <button type="submit" class="btn btn-outline-secondary">Tìm</button>
+                        @if (!string.IsNullOrWhiteSpace(ViewBag.Keyword as string))
+                        {
+                            <a asp-action="Index" class="btn btn-outline-secondary" title="Xóa tìm kiếm" aria-label="Xóa tìm kiếm">
+                                <i class="bi bi-x-lg" aria-hidden="true"></i>
+                            </a>
+                        }
+                    </div>
+                </form>
+
+                <a asp-action="CreateAuthor" class="btn btn-primary">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>Thêm tác giả
+                </a>
             </div>
         </div>
-    </div>
-</div>
 
-<div class="app-content">
-    <div class="container-fluid">
-        <p class="text-secondary mb-3">@ViewBag.Description</p>
-        @if (TempData["SuccessMessage"] != null)
-        {
-            <div class="alert alert-success alert-dismissible fade show" role="alert">
-                @TempData["SuccessMessage"]
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
-            </div>
-        }
-
-        @if (TempData["ErrorMessage"] != null)
-        {
-            <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                @TempData["ErrorMessage"]
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
-            </div>
-        }
-
-        <div class="card">
-
-            <!-- Hàng trên cùng: tìm kiếm + nút thêm -->
-            <div class="card-header">
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-
-                    <form method="get" asp-action="Index" class="flex-grow-1" style="max-width: 420px;">
-                        <div class="input-group">
-                            <input type="search" name="keyword" class="form-control"
-                                   value="@ViewBag.Keyword"
-                                   placeholder="Tìm theo tên tác giả"
-                                   aria-label="Từ khóa tìm kiếm" />
-                            <button type="submit" class="btn btn-outline-secondary">
-                                <i class="bi bi-search me-1"></i>Search
-                            </button>
-                        </div>
-                    </form>
-
-                    <a asp-action="CreateAuthor" class="btn btn-dark">
-                        <i class="bi bi-plus-lg me-1"></i>Thêm tác giả
-                    </a>
-                </div>
-            </div>
-
-            <!-- Danh sách -->
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0 author-table">
-                        <thead>
-                            <tr>
-                                <th scope="col">Tên tác giả</th>
-                                <th scope="col">Tiểu sử</th>
-                                <th scope="col">Ngày sinh</th>
-                                <th scope="col">Ngày mất</th>
-                                <th scope="col">Đang hoạt động</th>
-                                <th scope="col" class="text-end">Thao tác</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var author in Model)
-                            {
-                                <tr>
-                                    <td class="fw-medium">@author.AuthorName</td>
-                                    <td class="author-bio text-truncate" title="@author.Biography">
-                                        @author.Biography
-                                    </td>
-                                    <td class="col-date">@(author.BirthDate?.ToString("dd/MM/yyyy") ?? "—")</td>
-                                    <td class="col-date text-secondary">@(author.DeathDate?.ToString("dd/MM/yyyy") ?? "—")</td>
-     
-                                    <td>
-                                        @if (author.IsActive)
-                                        {
-                                            <span class="badge bg-success-subtle text-success-emphasis fw-medium">Hoạt động</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-secondary-subtle text-secondary-emphasis fw-medium">Ngừng hoạt động</span>
-                                        }
-                                    </td>
-                                    <td class="text-end text-nowrap">
-                                        <a href="/Author/EditAuthor/@author.AuthorId" class="btn btn-sm btn-outline-secondary">
-                                            <i class="bi bi-pencil me-1"></i>   
-                                        </a>
-                                        <a href="/Author/DeleteAuthor/@author.AuthorId" class="btn btn-sm btn-outline-danger"
-                                           onclick="return confirm('Bạn có chắc muốn xóa tác giả này?');">
-                                            <i class="bi bi-trash me-1"></i>
-                                        </a>
-                                    </td>
-                                </tr>
-
-                            }
-                            
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-        </div>
-    </div>
-</div>
-@* <div class="catalogue-index container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div class="catalogue-search">
-            <i class="bi bi-search" aria-hidden="true"></i>
-            <input type="search" class="form-control" data-table-search="#author-table"
-                   placeholder="Tìm tác giả, tiểu sử..." aria-label="Tìm kiếm tác giả" />
-        </div>
-        <a asp-action="CreateAuthor" class="btn btn-primary">
-            <i class="bi bi-plus-circle"></i> Thêm tác giả
-        </a>
-    </div>
-
-    <div class="card shadow-sm">
-        <div class="card-body">
+        <div class="card-body p-0">
             <div class="table-responsive">
-                <table id="author-table" class="table table-bordered table-hover align-middle">
-                    <thead class="table-dark">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
                         <tr>
-                            <th>Tên tác giả</th>
-                            <th>Tiểu sử</th>
-                            <th>Ngày sinh</th>
-                            <th>Ngày mất</th>
-                            <th>Trạng thái</th>
-                            <th style="width: 160px;">Thao tác</th>
+                            <th scope="col">Tên tác giả</th>
+                            <th scope="col">Tiểu sử</th>
+                            <th scope="col">Ngày sinh</th>
+                            <th scope="col">Ngày mất</th>
+                            <th scope="col">Trạng thái</th>
+                            <th scope="col" class="text-end">Thao tác</th>
                         </tr>
                     </thead>
-
                     <tbody>
                         @if (Model != null && Model.Any())
                         {
                             foreach (var author in Model)
                             {
                                 <tr>
-                                    <td>@author.AuthorName</td>
+                                    <td class="fw-semibold text-dark">@author.AuthorName</td>
+                                    <td class="slib-author-bio text-truncate text-secondary" title="@author.Biography">
+                                        @(string.IsNullOrWhiteSpace(author.Biography) ? "—" : author.Biography)
+                                    </td>
+                                    <td class="text-nowrap tabular-nums">@(author.BirthDate?.ToString("dd/MM/yyyy") ?? "—")</td>
+                                    <td class="text-nowrap tabular-nums text-secondary">@(author.DeathDate?.ToString("dd/MM/yyyy") ?? "—")</td>
                                     <td>
-                                        @(string.IsNullOrWhiteSpace(author.Biography)
-                                                                        ? "Chưa có"
-                                                                        : author.Biography)
-                            </td>
-                            <td>
-                                @(author.BirthDate?.ToString("dd/MM/yyyy") ?? "—")
-                            </td>
-                            <td>
-                                @(author.DeathDate?.ToString("dd/MM/yyyy") ?? "—")
-                            </td>
-                            <td>
-                                @if (author.IsActive)
+                                        @if (author.IsActive)
                                         {
-                                            <span class="badge bg-success">Hoạt động</span>
+                                            <span class="badge bg-success-subtle">
+                                                <span class="slib-status-dot" aria-hidden="true"></span>Hoạt động
+                                            </span>
                                         }
                                         else
                                         {
-                                            <span class="badge bg-secondary">Ngừng hoạt động</span>
+                                            <span class="badge bg-secondary-subtle">
+                                                <span class="slib-status-dot" aria-hidden="true"></span>Ngừng hoạt động
+                                            </span>
                                         }
                                     </td>
-                                    <td>
-                                        <a asp-action="EditAuthor"
-                                           asp-route-id="@author.AuthorId"
-                                           class="btn btn-warning btn-sm">
-                                            Sửa
-                                        </a>
-
-                                        <a asp-action="DeleteAuthor"
-                                           asp-route-id="@author.AuthorId"
-                                           class="btn btn-danger btn-sm">
-                                            Xóa
-                                        </a>
+                                    <td class="text-end text-nowrap">
+                                        <div class="d-inline-flex gap-1">
+                                            <a asp-action="EditAuthor" asp-route-id="@author.AuthorId"
+                                               class="btn btn-sm btn-outline-secondary slib-icon-btn"
+                                               title="Sửa tác giả" aria-label="Sửa tác giả @author.AuthorName">
+                                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                                            </a>
+                                            <a asp-action="DeleteAuthor" asp-route-id="@author.AuthorId"
+                                               class="btn btn-sm btn-outline-danger slib-icon-btn"
+                                               title="Xóa tác giả" aria-label="Xóa tác giả @author.AuthorName"
+                                               onclick="return confirm('Bạn có chắc muốn xóa tác giả này?');">
+                                                <i class="bi bi-trash" aria-hidden="true"></i>
+                                            </a>
+                                        </div>
                                     </td>
                                 </tr>
                             }
@@ -194,8 +107,12 @@
                         else
                         {
                             <tr>
-                                <td colspan="7" class="text-center py-4">
-                                    Chưa có dữ liệu tác giả.
+                                <td colspan="6" class="p-0">
+                                    <div class="slib-empty-state">
+                                        <span class="slib-empty-icon" aria-hidden="true"><i class="bi bi-person-badge"></i></span>
+                                        <h4>Chưa có dữ liệu tác giả</h4>
+                                        <p>Hãy thêm tác giả mới hoặc thử từ khóa tìm kiếm khác.</p>
+                                    </div>
                                 </td>
                             </tr>
                         }
@@ -203,30 +120,5 @@
                 </table>
             </div>
         </div>
-    </div>
-</div> *@
-
-
-
-<style>
-    /* Chỉ vài dòng bổ sung, không cần file CSS riêng */
-    .author-table th {
-        font-weight: 500;
-        font-size: .8125rem;
-        color: var(--bs-secondary-color);
-        white-space: nowrap;
-    }
-
-    .author-table td {
-        vertical-align: middle;
-    }
-
-    .author-table .col-date {
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-    }
-
-    .author-bio {
-        max-width: 360px;
-    }
-</style>
+    </section>
+</div>

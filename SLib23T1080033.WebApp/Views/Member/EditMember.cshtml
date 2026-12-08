@@ -2,8 +2,8 @@
 @using SLib23T1080033.Models.Constant
 
 @{
-    ViewData["Title"] = "Sửa độc giả";
-    ViewBag.Description = "Cập nhật hồ sơ độc giả; trạng thái và hạn thẻ được quản lý riêng.";
+    ViewData["Title"] = "Cập nhật độc giả";
+    ViewBag.Description = "Cập nhật hồ sơ độc giả; trạng thái và hạn thẻ được quản lý riêng tại danh sách.";
     var statusLabel = Model.MemberStatus switch
     {
         DatabaseConstant.MEMBERS_MEMBERSTATUS_ACTIVE => "Đang hoạt động",
@@ -12,118 +12,125 @@
         DatabaseConstant.MEMBERS_MEMBERSTATUS_CLOSED => "Đã đóng",
         _ => Model.MemberStatus
     };
+    var badgeClass = Model.MemberStatus switch
+    {
+        DatabaseConstant.MEMBERS_MEMBERSTATUS_ACTIVE => "bg-success-subtle",
+        DatabaseConstant.MEMBERS_MEMBERSTATUS_SUSPENDED => "bg-warning-subtle",
+        DatabaseConstant.MEMBERS_MEMBERSTATUS_EXPIRED => "bg-danger-subtle",
+        _ => "bg-secondary-subtle"
+    };
 }
 
-<div class="app-content-header">
-    <div class="container-fluid">
-        <ol class="breadcrumb mb-0">
-            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
-            <li class="breadcrumb-item"><a asp-action="Index">Độc giả</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Sửa độc giả</li>
-        </ol>
-    </div>
-</div>
-
-<div class="app-content">
-    <div class="container-fluid">
-        <p class="text-secondary mb-3">@ViewBag.Description</p>
-        <div class="row justify-content-center">
-            <div class="col-xl-8 col-lg-10">
-                <form asp-action="EditMember" asp-route-id="@Model.MemberId" method="post">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" asp-for="MemberId" />
-                    <div class="card">
-                        <div class="card-header">
-                            <h3 class="card-title"><i class="bi bi-person-gear me-2"></i>Thông tin độc giả</h3>
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-xl-8 col-lg-10">
+            <form asp-action="EditMember" asp-route-id="@Model.MemberId" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="MemberId" />
+                <section class="card" aria-labelledby="member-edit-title">
+                    <div class="card-header">
+                        <h2 id="member-edit-title" class="card-title">
+                            <span class="slib-header-icon" aria-hidden="true"><i class="bi bi-person-gear"></i></span>
+                            Thông tin độc giả
+                        </h2>
+                    </div>
+                    <div class="card-body">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small mb-3"></div>
+                        <div class="alert alert-light border d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                            <div class="d-flex flex-wrap align-items-center gap-3">
+                                <span class="d-inline-flex align-items-center gap-2">
+                                    <strong class="small">Trạng thái:</strong>
+                                    <span class="badge @badgeClass">
+                                        <span class="slib-status-dot" aria-hidden="true"></span>@statusLabel
+                                    </span>
+                                </span>
+                                <span class="small">
+                                    <strong>Hạn thẻ:</strong>
+                                    <span class="tabular-nums">@(Model.ExpiredAt?.ToString("dd/MM/yyyy") ?? "Chưa gia hạn")</span>
+                                </span>
+                            </div>
+                            <small class="text-secondary">Thay đổi qua thao tác khóa/gia hạn ở danh sách.</small>
                         </div>
-                        <div class="card-body">
-                            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
-                            <div class="alert alert-light border d-flex flex-wrap gap-3 align-items-center">
-                                <span><strong>Trạng thái:</strong> @statusLabel</span>
-                                <span><strong>Hạn thẻ:</strong> @(Model.ExpiredAt?.ToString("dd/MM/yyyy") ?? "Chưa gia hạn")</span>
-                                <small class="text-secondary">Hai thông tin này chỉ thay đổi qua thao tác riêng.</small>
-                            </div>
 
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label asp-for="MemberCode" class="form-label">Mã độc giả</label>
-                                    <input asp-for="MemberCode" class="form-control" maxlength="30" required />
-                                    <span asp-validation-for="MemberCode" class="text-danger small"></span>
-                                </div>
-                                <div class="col-md-6 mb-3">
-                                    <label asp-for="MemberTypeId" class="form-label">Loại độc giả</label>
-                                    <select asp-for="MemberTypeId" asp-items="ViewBag.MemberTypes" class="form-select" required></select>
-                                    <span asp-validation-for="MemberTypeId" class="text-danger small"></span>
-                                </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="MemberCode" class="form-label">Mã độc giả <span class="text-danger">*</span></label>
+                                <input asp-for="MemberCode" class="form-control" maxlength="30" required />
+                                <span asp-validation-for="MemberCode" class="text-danger small d-block mt-1"></span>
                             </div>
-
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label asp-for="FullName" class="form-label">Họ tên</label>
-                                    <input asp-for="FullName" class="form-control" maxlength="200" required />
-                                    <span asp-validation-for="FullName" class="text-danger small"></span>
-                                </div>
-                                <div class="col-md-6 mb-3">
-                                    <label asp-for="DateOfBirth" class="form-label">Ngày sinh</label>
-                                    <input asp-for="DateOfBirth" type="date" max="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" />
-                                    <span asp-validation-for="DateOfBirth" class="text-danger small"></span>
-                                </div>
-                            </div>
-
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label asp-for="Gender" class="form-label">Giới tính</label>
-                                    <select asp-for="Gender" class="form-select">
-                                        <option value="">Không xác định</option>
-                                        <option value="Male">Nam</option>
-                                        <option value="Female">Nữ</option>
-                                        <option value="Other">Khác</option>
-                                    </select>
-                                    <span asp-validation-for="Gender" class="text-danger small"></span>
-                                </div>
-                                <div class="col-md-6 mb-3">
-                                    <label asp-for="Email" class="form-label">Email</label>
-                                    <input asp-for="Email" type="email" class="form-control" maxlength="254" />
-                                    <span asp-validation-for="Email" class="text-danger small"></span>
-                                </div>
-                            </div>
-
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label asp-for="Phone" class="form-label">Số điện thoại</label>
-                                    <input asp-for="Phone" type="tel" class="form-control" maxlength="20" />
-                                    <span asp-validation-for="Phone" class="text-danger small"></span>
-                                </div>
-                                <div class="col-md-6 mb-3">
-                                    <label asp-for="Organization" class="form-label">Cơ quan / Trường học</label>
-                                    <input asp-for="Organization" class="form-control" maxlength="200" />
-                                    <span asp-validation-for="Organization" class="text-danger small"></span>
-                                </div>
-                            </div>
-
-                            <div class="mb-3">
-                                <label asp-for="Address" class="form-label">Địa chỉ</label>
-                                <input asp-for="Address" class="form-control" maxlength="300" />
-                                <span asp-validation-for="Address" class="text-danger small"></span>
-                            </div>
-
-                            <div class="mb-0">
-                                <label asp-for="Notes" class="form-label">Ghi chú</label>
-                                <textarea asp-for="Notes" class="form-control" maxlength="500" rows="3"></textarea>
-                                <span asp-validation-for="Notes" class="text-danger small"></span>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="MemberTypeId" class="form-label">Loại độc giả <span class="text-danger">*</span></label>
+                                <select asp-for="MemberTypeId" asp-items="ViewBag.MemberTypes" class="form-select" required></select>
+                                <span asp-validation-for="MemberTypeId" class="text-danger small d-block mt-1"></span>
                             </div>
                         </div>
-                        <div class="card-footer d-flex flex-wrap gap-2">
-                            <button type="submit" class="btn btn-dark">
-                                <i class="bi bi-check-lg me-1"></i>Lưu thay đổi
-                            </button>
-                            <a asp-action="Index" class="btn btn-outline-secondary">
-                                <i class="bi bi-arrow-left me-1"></i>Quay lại
-                            </a>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="FullName" class="form-label">Họ tên <span class="text-danger">*</span></label>
+                                <input asp-for="FullName" class="form-control" maxlength="200" required />
+                                <span asp-validation-for="FullName" class="text-danger small d-block mt-1"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="DateOfBirth" class="form-label">Ngày sinh</label>
+                                <input asp-for="DateOfBirth" type="date" max="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" />
+                                <span asp-validation-for="DateOfBirth" class="text-danger small d-block mt-1"></span>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Gender" class="form-label">Giới tính</label>
+                                <select asp-for="Gender" class="form-select">
+                                    <option value="">Không xác định</option>
+                                    <option value="Male">Nam</option>
+                                    <option value="Female">Nữ</option>
+                                    <option value="Other">Khác</option>
+                                </select>
+                                <span asp-validation-for="Gender" class="text-danger small d-block mt-1"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Email" class="form-label">Email</label>
+                                <input asp-for="Email" type="email" class="form-control" maxlength="254" />
+                                <span asp-validation-for="Email" class="text-danger small d-block mt-1"></span>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Phone" class="form-label">Số điện thoại</label>
+                                <input asp-for="Phone" type="tel" class="form-control" maxlength="20" />
+                                <span asp-validation-for="Phone" class="text-danger small d-block mt-1"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Organization" class="form-label">Cơ quan / Trường học</label>
+                                <input asp-for="Organization" class="form-control" maxlength="200" />
+                                <span asp-validation-for="Organization" class="text-danger small d-block mt-1"></span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Address" class="form-label">Địa chỉ</label>
+                            <input asp-for="Address" class="form-control" maxlength="300" />
+                            <span asp-validation-for="Address" class="text-danger small d-block mt-1"></span>
+                        </div>
+
+                        <div class="mb-0">
+                            <label asp-for="Notes" class="form-label">Ghi chú</label>
+                            <textarea asp-for="Notes" class="form-control" maxlength="500" rows="3"></textarea>
+                            <span asp-validation-for="Notes" class="text-danger small d-block mt-1"></span>
                         </div>
                     </div>
-                </form>
-            </div>
+                    <div class="card-footer d-flex flex-wrap justify-content-between gap-2">
+                        <a asp-action="Index" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left" aria-hidden="true"></i>Quay lại
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg" aria-hidden="true"></i>Lưu thay đổi
+                        </button>
+                    </div>
+                </section>
+            </form>
         </div>
     </div>
 </div>

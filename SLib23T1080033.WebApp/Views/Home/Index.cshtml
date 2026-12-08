@@ -1,105 +1,152 @@
 @{
     ViewData["Title"] = "Tổng quan";
-    ViewBag.Description = "Truy cập nhanh các khu vực quản lý dữ liệu và nghiệp vụ thư viện.";
+    ViewBag.HidePageHeader = true;
+    var userData = User.GetUserData();
+    var displayName = string.IsNullOrWhiteSpace(userData?.DisplayName) ? "Thủ thư" : userData.DisplayName;
 }
 
-<div class="app-content">
-    <div class="container-fluid">
-        <p class="text-secondary mb-3">@ViewBag.Description</p>
-        <div class="row g-3">
-            <div class="col-12 col-xl-6">
-                <section class="card h-100">
-                    <div class="card-header">
-                        <h3 class="card-title">
-                            <i class="bi bi-folder2-open me-2"></i>Danh mục dữ liệu
-                        </h3>
-                    </div>
-                    <div class="card-body">
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <a class="library-quick-link" asp-controller="Publisher" asp-action="Index">
-                                    <i class="bi bi-building"></i>
-                                    <span><strong>Nhà xuất bản</strong><small>Quản lý thông tin nhà xuất bản</small></span>
-                                </a>
-                            </div>
-                            <div class="col-md-6">
-                                <a class="library-quick-link" asp-controller="Author" asp-action="Index">
-                                    <i class="bi bi-person-badge"></i>
-                                    <span><strong>Tác giả</strong><small>Quản lý hồ sơ tác giả</small></span>
-                                </a>
-                            </div>
-                            <div class="col-md-6">
-                                <a class="library-quick-link" asp-controller="Category" asp-action="Index">
-                                    <i class="bi bi-tags"></i>
-                                    <span><strong>Phân loại sách</strong><small>Tổ chức sách theo danh mục</small></span>
-                                </a>
-                            </div>
-                            <div class="col-md-6">
-                                <a class="library-quick-link" asp-controller="Language" asp-action="Index">
-                                    <i class="bi bi-translate"></i>
-                                    <span><strong>Ngôn ngữ</strong><small>Quản lý ngôn ngữ xuất bản</small></span>
-                                </a>
-                            </div>
-                            <div class="col-md-6">
-                                <a class="library-quick-link" asp-controller="MemberType" asp-action="Index">
-                                    <i class="bi bi-people"></i>
-                                    <span><strong>Loại độc giả</strong><small>Thiết lập nhóm độc giả</small></span>
-                                </a>
-                            </div>
-                            <div class="col-md-6">
-                                <a class="library-quick-link" asp-controller="Location" asp-action="Index">
-                                    <i class="bi bi-archive"></i>
-                                    <span><strong>Nơi lưu trữ</strong><small>Quản lý vị trí lưu sách</small></span>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-            </div>
+<div class="container-fluid pt-3">
+    <section class="library-welcome mb-4" aria-labelledby="welcome-heading">
+        <div class="library-welcome-copy">
+            <p class="library-eyebrow">SLib · Quản trị thư viện nội bộ</p>
+            <h1 id="welcome-heading">Xin chào, @displayName</h1>
+            <p>
+                Truy cập nhanh các khu vực quản lý đầu sách, độc giả, lưu thông mượn trả và danh mục dữ liệu hệ thống.
+            </p>
+        </div>
+        <div class="library-welcome-actions">
+            <a asp-controller="Book" asp-action="Index" class="btn btn-welcome-primary">
+                <i class="bi bi-book" aria-hidden="true"></i>Kho đầu sách
+            </a>
+            <a asp-controller="Member" asp-action="Index" class="btn btn-welcome-ghost">
+                <i class="bi bi-person-lines-fill" aria-hidden="true"></i>Độc giả
+            </a>
+        </div>
+    </section>
 
-            <div class="col-12 col-xl-6">
-                <section class="card h-100">
-                    <div class="card-header">
-                        <h3 class="card-title">
-                            <i class="bi bi-briefcase me-2"></i>Nghiệp vụ thư viện
-                        </h3>
-                    </div>
-                    <div class="card-body">
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <a class="library-quick-link" asp-controller="Book" asp-action="Index">
-                                    <i class="bi bi-book"></i>
-                                    <span><strong>Sách</strong><small>Tra cứu và quản lý kho sách</small></span>
-                                </a>
-                            </div>
-                            <div class="col-md-6">
-                                <a class="library-quick-link" asp-controller="Member" asp-action="Index">
-                                    <i class="bi bi-person-lines-fill"></i>
-                                    <span><strong>Độc giả</strong><small>Quản lý hồ sơ và thẻ độc giả</small></span>
-                                </a>
-                            </div>
+    <div class="row g-4">
+        <div class="col-12 col-xl-6">
+            <section class="card h-100" aria-labelledby="operations-heading">
+                <div class="card-header d-flex align-items-center justify-content-between">
+                    <h2 id="operations-heading" class="card-title">
+                        <span class="slib-header-icon" aria-hidden="true">
+                            <i class="bi bi-briefcase"></i>
+                        </span>
+                        <span>
+                            Nghiệp vụ thư viện
+                            <small class="d-block fw-normal text-secondary" style="font-size: 0.78rem;">
+                                Thao tác hàng ngày tại quầy thủ thư
+                            </small>
+                        </span>
+                    </h2>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <a class="library-quick-link" asp-controller="Book" asp-action="Index">
+                                <span class="library-quick-icon" aria-hidden="true"><i class="bi bi-book"></i></span>
+                                <span><strong>Đầu sách &amp; Bản sao</strong><small>Tra cứu và quản lý kho sách</small></span>
+                                <i class="bi bi-chevron-right library-quick-arrow" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div class="col-md-6">
+                            <a class="library-quick-link" asp-controller="Member" asp-action="Index">
+                                <span class="library-quick-icon" aria-hidden="true"><i class="bi bi-person-lines-fill"></i></span>
+                                <span><strong>Độc giả</strong><small>Quản lý hồ sơ và gia hạn thẻ</small></span>
+                                <i class="bi bi-chevron-right library-quick-arrow" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div class="col-md-6">
+                            <a class="library-quick-link" asp-controller="Borrowing" asp-action="Index">
+                                <span class="library-quick-icon" aria-hidden="true"><i class="bi bi-journal-arrow-up"></i></span>
+                                <span><strong>Mượn sách</strong><small>Theo dõi lượt mượn và hạn trả</small></span>
+                                <i class="bi bi-chevron-right library-quick-arrow" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div class="col-md-6">
+                            <a class="library-quick-link" asp-controller="Return" asp-action="Index">
+                                <span class="library-quick-icon" aria-hidden="true"><i class="bi bi-box-arrow-in-down"></i></span>
+                                <span><strong>Trả sách</strong><small>Tiếp nhận hoàn trả tài liệu</small></span>
+                                <i class="bi bi-chevron-right library-quick-arrow" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        @if (User.IsInRole(WebUserRoles.Administrator))
+                        {
                             <div class="col-md-6">
                                 <a class="library-quick-link" asp-controller="Employee" asp-action="Index">
-                                    <i class="bi bi-person-workspace"></i>
-                                    <span><strong>Nhân viên</strong><small>Thông tin nhân viên thư viện</small></span>
+                                    <span class="library-quick-icon" aria-hidden="true"><i class="bi bi-person-workspace"></i></span>
+                                    <span><strong>Nhân viên</strong><small>Quản lý tài khoản và phân quyền</small></span>
+                                    <i class="bi bi-chevron-right library-quick-arrow" aria-hidden="true"></i>
                                 </a>
                             </div>
-                            <div class="col-md-6">
-                                <a class="library-quick-link" asp-controller="Borrowing" asp-action="Index">
-                                    <i class="bi bi-journal-arrow-up"></i>
-                                    <span><strong>Mượn sách</strong><small>Theo dõi nghiệp vụ mượn</small></span>
-                                </a>
-                            </div>
-                            <div class="col-md-6">
-                                <a class="library-quick-link" asp-controller="Return" asp-action="Index">
-                                    <i class="bi bi-boxes"></i>
-                                    <span><strong>Trả sách</strong><small>Theo dõi nghiệp vụ trả</small></span>
-                                </a>
-                            </div>
+                        }
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-12 col-xl-6">
+            <section class="card h-100" aria-labelledby="catalog-heading">
+                <div class="card-header d-flex align-items-center justify-content-between">
+                    <h2 id="catalog-heading" class="card-title">
+                        <span class="slib-header-icon warm" aria-hidden="true">
+                            <i class="bi bi-folder2-open"></i>
+                        </span>
+                        <span>
+                            Danh mục dữ liệu
+                            <small class="d-block fw-normal text-secondary" style="font-size: 0.78rem;">
+                                Thiết lập dữ liệu chuẩn hóa cho toàn bộ thư viện
+                            </small>
+                        </span>
+                    </h2>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <a class="library-quick-link" asp-controller="Publisher" asp-action="Index">
+                                <span class="library-quick-icon warm" aria-hidden="true"><i class="bi bi-building"></i></span>
+                                <span><strong>Nhà xuất bản</strong><small>Thông tin đơn vị xuất bản</small></span>
+                                <i class="bi bi-chevron-right library-quick-arrow" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div class="col-md-6">
+                            <a class="library-quick-link" asp-controller="Author" asp-action="Index">
+                                <span class="library-quick-icon warm" aria-hidden="true"><i class="bi bi-person-badge"></i></span>
+                                <span><strong>Tác giả</strong><small>Hồ sơ và tiểu sử tác giả</small></span>
+                                <i class="bi bi-chevron-right library-quick-arrow" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div class="col-md-6">
+                            <a class="library-quick-link" asp-controller="Category" asp-action="Index">
+                                <span class="library-quick-icon warm" aria-hidden="true"><i class="bi bi-tags"></i></span>
+                                <span><strong>Phân loại sách</strong><small>Tổ chức sách theo chủ đề</small></span>
+                                <i class="bi bi-chevron-right library-quick-arrow" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div class="col-md-6">
+                            <a class="library-quick-link" asp-controller="Language" asp-action="Index">
+                                <span class="library-quick-icon warm" aria-hidden="true"><i class="bi bi-translate"></i></span>
+                                <span><strong>Ngôn ngữ</strong><small>Ngôn ngữ phát hành tài liệu</small></span>
+                                <i class="bi bi-chevron-right library-quick-arrow" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div class="col-md-6">
+                            <a class="library-quick-link" asp-controller="MemberType" asp-action="Index">
+                                <span class="library-quick-icon warm" aria-hidden="true"><i class="bi bi-people"></i></span>
+                                <span><strong>Loại độc giả</strong><small>Hạn mức và thời hạn mượn</small></span>
+                                <i class="bi bi-chevron-right library-quick-arrow" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div class="col-md-6">
+                            <a class="library-quick-link" asp-controller="Location" asp-action="Index">
+                                <span class="library-quick-icon warm" aria-hidden="true"><i class="bi bi-archive"></i></span>
+                                <span><strong>Nơi lưu trữ</strong><small>Tầng, phòng và kệ xếp sách</small></span>
+                                <i class="bi bi-chevron-right library-quick-arrow" aria-hidden="true"></i>
+                            </a>
                         </div>
                     </div>
-                </section>
-            </div>
+                </div>
+            </section>
         </div>
     </div>
 </div>

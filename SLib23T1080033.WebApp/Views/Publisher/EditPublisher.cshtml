@@ -1,53 +1,63 @@
 @model Publisher
+
 @{
     ViewData["Title"] = "Chỉnh sửa nhà xuất bản";
-    ViewBag.Description = "Cập nhật thông tin của nhà xuất bản đã chọn.";
+    ViewBag.Description = "Cập nhật thông tin liên hệ của nhà xuất bản đã chọn.";
 }
 
-<div class="app-content">
-    <div class="container-fluid">
-        <p class="text-secondary mb-3">@ViewBag.Description</p>
-        <div class="row">
-            <div class="col-xl-8 col-lg-10">
-                <form asp-action="EditPublisher" asp-route-id="@Model.PublisherId" method="post">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" asp-for="PublisherId" />
-                    <div class="card">
-                        <div class="card-body">
-                            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
-                            <div class="mb-3">
-                                <label asp-for="PublisherName" class="form-label">Tên nhà xuất bản</label>
-                                <input asp-for="PublisherName" class="form-control" />
-                                <span asp-validation-for="PublisherName" class="text-danger"></span>
-                            </div>
-                            <div class="mb-3">
-                                <label asp-for="Address" class="form-label">Địa chỉ</label>
-                                <input asp-for="Address" class="form-control" />
-                            </div>
-                            <div class="mb-3">
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-xl-8 col-lg-10">
+            <form asp-action="EditPublisher" asp-route-id="@Model.PublisherId" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="PublisherId" />
+                <section class="card" aria-labelledby="publisher-edit-title">
+                    <div class="card-header">
+                        <h2 id="publisher-edit-title" class="card-title">
+                            <span class="slib-header-icon warm" aria-hidden="true"><i class="bi bi-pencil-square"></i></span>
+                            Thông tin nhà xuất bản
+                        </h2>
+                    </div>
+                    <div class="card-body">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small mb-3"></div>
+                        <div class="mb-3">
+                            <label asp-for="PublisherName" class="form-label">Tên nhà xuất bản <span class="text-danger">*</span></label>
+                            <input asp-for="PublisherName" class="form-control" autofocus />
+                            <span asp-validation-for="PublisherName" class="text-danger small d-block mt-1"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="Address" class="form-label">Địa chỉ</label>
+                            <input asp-for="Address" class="form-control" />
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
                                 <label asp-for="Phone" class="form-label">Điện thoại</label>
                                 <input asp-for="Phone" class="form-control" />
                             </div>
-                            <div class="mb-3">
+                            <div class="col-md-6 mb-3">
                                 <label asp-for="Email" class="form-label">Email</label>
                                 <input asp-for="Email" type="email" class="form-control" />
                             </div>
-                            <div class="mb-3">
-                                <label asp-for="Website" class="form-label">Website</label>
-                                <input asp-for="Website" type="url" class="form-control" />
-                            </div>
-                            <div class="form-check">
-                                <input asp-for="IsActive" class="form-check-input" />
-                                <label asp-for="IsActive" class="form-check-label">Đang hoạt động</label>
-                            </div>
                         </div>
-                        <div class="card-footer d-flex gap-2">
-                            <button type="submit" class="btn btn-dark"><i class="bi bi-check-lg me-1"></i>Lưu thay đổi</button>
-                            <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Quay lại</a>
+                        <div class="mb-3">
+                            <label asp-for="Website" class="form-label">Website</label>
+                            <input asp-for="Website" type="url" class="form-control" />
+                        </div>
+                        <div class="form-check form-check-card mb-0">
+                            <input asp-for="IsActive" class="form-check-input" />
+                            <label asp-for="IsActive" class="form-check-label fw-medium">Đang hoạt động</label>
                         </div>
                     </div>
-                </form>
-            </div>
+                    <div class="card-footer d-flex flex-wrap justify-content-between gap-2">
+                        <a asp-action="Index" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left" aria-hidden="true"></i>Quay lại
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg" aria-hidden="true"></i>Lưu thay đổi
+                        </button>
+                    </div>
+                </section>
+            </form>
         </div>
     </div>
 </div>

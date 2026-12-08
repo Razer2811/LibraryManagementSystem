@@ -1,76 +1,71 @@
 @{
     ViewData["Title"] = "Quản lý đầu sách";
-    ViewBag.Description = "Tìm kiếm, lọc và quản lý thông tin đầu sách cùng các bản sao.";
+    ViewBag.Description = "Tìm kiếm, lọc và quản lý thông tin đầu sách cùng các bản sao vật lý.";
 }
 
 <div class="container-fluid">
-    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
-        <p class="text-secondary mb-0">@ViewBag.Description</p>
-        <a asp-action="CreateBook" class="btn btn-dark">
-            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Thêm đầu sách
-        </a>
-    </div>
-
     <section class="card" aria-label="Danh sách đầu sách">
         <div class="card-header">
-            <form method="get" class="row g-2 align-items-end">
-                <div class="col-12 col-lg-4">
-                    <label for="bookSearch" class="form-label">Tìm đầu sách</label>
-                    <div class="input-group">
-                        <span class="input-group-text">
-                            <i class="bi bi-search" aria-hidden="true"></i>
-                        </span>
-                        <input id="bookSearch" name="keyword" type="search" class="form-control"
-                               placeholder="Tên sách, tên phụ hoặc tác giả" />
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+                <form method="get" class="row g-2 flex-grow-1 align-items-end">
+                    <div class="col-12 col-lg-4">
+                        <label for="bookSearch" class="form-label small text-secondary mb-1">Tìm đầu sách</label>
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="bi bi-search" aria-hidden="true"></i>
+                            </span>
+                            <input id="bookSearch" name="keyword" type="search" class="form-control"
+                                   placeholder="Tên sách, tên phụ hoặc tác giả..." />
+                        </div>
                     </div>
-                </div>
-                <div class="col-12 col-sm-6 col-lg-2">
-                    <label for="categoryFilter" class="form-label">Phân loại</label>
-                    <select id="categoryFilter" name="categoryId" class="form-select">
-                        <option value="">Tất cả phân loại</option>
-                        <option value="1">Văn học</option>
-                        <option value="2">Lịch sử</option>
-                        <option value="3">Khoa học</option>
-                    </select>
-                </div>
-                <div class="col-12 col-sm-6 col-lg-2">
-                    <label for="publisherFilter" class="form-label">Nhà xuất bản</label>
-                    <select id="publisherFilter" name="publisherId" class="form-select">
-                        <option value="">Tất cả nhà xuất bản</option>
-                        <option value="1">Nhà xuất bản Trẻ</option>
-                        <option value="2">Nhà xuất bản Kim Đồng</option>
-                        <option value="3">Nhà xuất bản Văn học</option>
-                    </select>
-                </div>
-                <div class="col-12 col-sm-6 col-lg-2">
-                    <label for="languageFilter" class="form-label">Ngôn ngữ</label>
-                    <select id="languageFilter" name="languageId" class="form-select">
-                        <option value="">Tất cả ngôn ngữ</option>
-                        <option value="1">Tiếng Việt</option>
-                        <option value="2">Tiếng Anh</option>
-                    </select>
-                </div>
-                <div class="col-12 col-sm-6 col-lg-2 d-flex gap-2">
-                    <button type="submit" class="btn btn-outline-secondary flex-grow-1">
-                        <i class="bi bi-funnel me-1" aria-hidden="true"></i>Lọc
-                    </button>
-                    <button type="reset" class="btn btn-outline-secondary" aria-label="Xóa bộ lọc"
-                            title="Xóa bộ lọc">
-                        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
-                    </button>
-                </div>
-            </form>
+                    <div class="col-12 col-sm-6 col-lg-2">
+                        <label for="categoryFilter" class="form-label small text-secondary mb-1">Phân loại</label>
+                        <select id="categoryFilter" name="categoryId" class="form-select">
+                            <option value="">Tất cả phân loại</option>
+                            <option value="1">Văn học</option>
+                            <option value="2">Lịch sử</option>
+                            <option value="3">Khoa học</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-sm-6 col-lg-2">
+                        <label for="publisherFilter" class="form-label small text-secondary mb-1">Nhà xuất bản</label>
+                        <select id="publisherFilter" name="publisherId" class="form-select">
+                            <option value="">Tất cả NXB</option>
+                            <option value="1">Nhà xuất bản Trẻ</option>
+                            <option value="2">Nhà xuất bản Kim Đồng</option>
+                            <option value="3">Nhà xuất bản Văn học</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-sm-6 col-lg-2">
+                        <label for="languageFilter" class="form-label small text-secondary mb-1">Ngôn ngữ</label>
+                        <select id="languageFilter" name="languageId" class="form-select">
+                            <option value="">Tất cả ngôn ngữ</option>
+                            <option value="1">Tiếng Việt</option>
+                            <option value="2">Tiếng Anh</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-sm-6 col-lg-2 d-flex gap-2">
+                        <button type="submit" class="btn btn-outline-secondary flex-grow-1">
+                            <i class="bi bi-funnel" aria-hidden="true"></i>Lọc
+                        </button>
+                        <button type="reset" class="btn btn-outline-secondary slib-icon-btn" aria-label="Xóa bộ lọc" title="Xóa bộ lọc">
+                            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </form>
+
+                <a asp-action="CreateBook" class="btn btn-primary flex-shrink-0">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>Thêm đầu sách
+                </a>
+            </div>
         </div>
 
         <div class="card-body p-0">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 py-3">
-                <div>
-                    <h2 class="h6 mb-1">Danh sách đầu sách</h2>
-                    <p class="small text-secondary mb-0">
-                        Mỗi dòng là một đầu sách. Tác giả và phân loại được hiển thị theo danh sách.
-                    </p>
-                </div>
-                <span class="badge bg-light text-secondary border">Trang 1</span>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 py-2 border-bottom bg-body-tertiary bg-opacity-50">
+                <span class="small text-secondary">
+                    <i class="bi bi-journals me-1" aria-hidden="true"></i>Hiển thị <strong>4</strong> đầu sách mẫu
+                </span>
+                <span class="badge bg-secondary-subtle">Trang 1 / 3</span>
             </div>
 
             <div class="table-responsive">
@@ -94,125 +89,173 @@
                     <tbody>
                         <tr>
                             <td>
-                                <div class="fw-semibold">Cho tôi xin một vé đi tuổi thơ</div>
-                                <small class="d-block text-secondary">Mã: 1 · Tên phụ: — · ISBN: — · Ấn bản: —</small>
-                                <small class="d-block text-secondary">Số trang: — · Ảnh bìa: —</small>
-                                <small class="d-block text-secondary">Mô tả: —</small>
+                                <div class="fw-semibold text-dark">Cho tôi xin một vé đi tuổi thơ</div>
+                                <div class="slib-book-meta">
+                                    <span><i class="bi bi-hash" aria-hidden="true"></i>Mã: 1</span>
+                                    <span>ISBN: —</span>
+                                    <span>Ấn bản: —</span>
+                                </div>
                             </td>
                             <td>Nhà xuất bản Trẻ</td>
                             <td>Tiếng Việt</td>
-                            <td class="text-nowrap">— / —</td>
+                            <td class="text-nowrap tabular-nums">— / —</td>
                             <td>Nguyễn Nhật Ánh</td>
-                            <td>Văn học</td>
-                            <td><a asp-controller="BookCopy" asp-action="Index" asp-route-bookId="1">Quản lý</a></td>
-                            <td><span class="badge bg-success-subtle text-success-emphasis">Đang hoạt động</span></td>
+                            <td><span class="badge bg-primary-subtle">Văn học</span></td>
+                            <td>
+                                <a asp-controller="BookCopy" asp-action="Index" asp-route-bookId="1" class="text-decoration-none fw-medium">
+                                    <i class="bi bi-upc-scan me-1" aria-hidden="true"></i>Quản lý
+                                </a>
+                            </td>
+                            <td>
+                                <span class="badge bg-success-subtle">
+                                    <span class="slib-status-dot" aria-hidden="true"></span>Đang hoạt động
+                                </span>
+                            </td>
                             <td class="text-end text-nowrap">
-                                <a asp-controller="BookCopy" asp-action="Index" asp-route-bookId="1"
-                                   class="btn btn-sm btn-outline-primary"
-                                   aria-label="Quản lý bản sao Cho tôi xin một vé đi tuổi thơ" title="Quản lý bản sao">
-                                    <i class="bi bi-upc-scan" aria-hidden="true"></i>
-                                </a>
-                                <a asp-action="EditBook" asp-route-id="1"
-                                   class="btn btn-sm btn-outline-secondary"
-                                   aria-label="Cập nhật Cho tôi xin một vé đi tuổi thơ" title="Cập nhật">
-                                    <i class="bi bi-pencil" aria-hidden="true"></i>
-                                </a>
-                                <a asp-action="DeleteBook" asp-route-id="1"
-                                   class="btn btn-sm btn-outline-danger"
-                                   aria-label="Ngừng hoạt động Cho tôi xin một vé đi tuổi thơ" title="Ngừng hoạt động">
-                                    <i class="bi bi-archive" aria-hidden="true"></i>
-                                </a>
+                                <div class="d-inline-flex gap-1">
+                                    <a asp-controller="BookCopy" asp-action="Index" asp-route-bookId="1"
+                                       class="btn btn-sm btn-outline-primary slib-icon-btn"
+                                       aria-label="Quản lý bản sao Cho tôi xin một vé đi tuổi thơ" title="Quản lý bản sao">
+                                        <i class="bi bi-upc-scan" aria-hidden="true"></i>
+                                    </a>
+                                    <a asp-action="EditBook" asp-route-id="1"
+                                       class="btn btn-sm btn-outline-secondary slib-icon-btn"
+                                       aria-label="Cập nhật Cho tôi xin một vé đi tuổi thơ" title="Cập nhật">
+                                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                                    </a>
+                                    <a asp-action="DeleteBook" asp-route-id="1"
+                                       class="btn btn-sm btn-outline-danger slib-icon-btn"
+                                       aria-label="Ngừng hoạt động Cho tôi xin một vé đi tuổi thơ" title="Ngừng hoạt động">
+                                        <i class="bi bi-archive" aria-hidden="true"></i>
+                                    </a>
+                                </div>
                             </td>
                         </tr>
                         <tr>
                             <td>
-                                <div class="fw-semibold">Dế Mèn phiêu lưu ký</div>
-                                <small class="d-block text-secondary">Mã: 2 · Tên phụ: — · ISBN: — · Ấn bản: —</small>
-                                <small class="d-block text-secondary">Số trang: — · Ảnh bìa: —</small>
-                                <small class="d-block text-secondary">Mô tả: —</small>
+                                <div class="fw-semibold text-dark">Dế Mèn phiêu lưu ký</div>
+                                <div class="slib-book-meta">
+                                    <span><i class="bi bi-hash" aria-hidden="true"></i>Mã: 2</span>
+                                    <span>ISBN: —</span>
+                                    <span>Ấn bản: —</span>
+                                </div>
                             </td>
                             <td>Nhà xuất bản Kim Đồng</td>
                             <td>Tiếng Việt</td>
-                            <td class="text-nowrap">— / —</td>
+                            <td class="text-nowrap tabular-nums">— / —</td>
                             <td>Tô Hoài</td>
-                            <td>Văn học</td>
-                            <td><a asp-controller="BookCopy" asp-action="Index" asp-route-bookId="2">Quản lý</a></td>
-                            <td><span class="badge bg-success-subtle text-success-emphasis">Đang hoạt động</span></td>
+                            <td><span class="badge bg-primary-subtle">Văn học</span></td>
+                            <td>
+                                <a asp-controller="BookCopy" asp-action="Index" asp-route-bookId="2" class="text-decoration-none fw-medium">
+                                    <i class="bi bi-upc-scan me-1" aria-hidden="true"></i>Quản lý
+                                </a>
+                            </td>
+                            <td>
+                                <span class="badge bg-success-subtle">
+                                    <span class="slib-status-dot" aria-hidden="true"></span>Đang hoạt động
+                                </span>
+                            </td>
                             <td class="text-end text-nowrap">
-                                <a asp-controller="BookCopy" asp-action="Index" asp-route-bookId="2"
-                                   class="btn btn-sm btn-outline-primary"
-                                   aria-label="Quản lý bản sao Dế Mèn phiêu lưu ký" title="Quản lý bản sao">
-                                    <i class="bi bi-upc-scan" aria-hidden="true"></i>
-                                </a>
-                                <a asp-action="EditBook" asp-route-id="2"
-                                   class="btn btn-sm btn-outline-secondary"
-                                   aria-label="Cập nhật Dế Mèn phiêu lưu ký" title="Cập nhật">
-                                    <i class="bi bi-pencil" aria-hidden="true"></i>
-                                </a>
-                                <a asp-action="DeleteBook" asp-route-id="2"
-                                   class="btn btn-sm btn-outline-danger"
-                                   aria-label="Ngừng hoạt động Dế Mèn phiêu lưu ký" title="Ngừng hoạt động">
-                                    <i class="bi bi-archive" aria-hidden="true"></i>
-                                </a>
+                                <div class="d-inline-flex gap-1">
+                                    <a asp-controller="BookCopy" asp-action="Index" asp-route-bookId="2"
+                                       class="btn btn-sm btn-outline-primary slib-icon-btn"
+                                       aria-label="Quản lý bản sao Dế Mèn phiêu lưu ký" title="Quản lý bản sao">
+                                        <i class="bi bi-upc-scan" aria-hidden="true"></i>
+                                    </a>
+                                    <a asp-action="EditBook" asp-route-id="2"
+                                       class="btn btn-sm btn-outline-secondary slib-icon-btn"
+                                       aria-label="Cập nhật Dế Mèn phiêu lưu ký" title="Cập nhật">
+                                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                                    </a>
+                                    <a asp-action="DeleteBook" asp-route-id="2"
+                                       class="btn btn-sm btn-outline-danger slib-icon-btn"
+                                       aria-label="Ngừng hoạt động Dế Mèn phiêu lưu ký" title="Ngừng hoạt động">
+                                        <i class="bi bi-archive" aria-hidden="true"></i>
+                                    </a>
+                                </div>
                             </td>
                         </tr>
                         <tr>
                             <td>
-                                <div class="fw-semibold">Số đỏ</div>
-                                <small class="d-block text-secondary">Mã: 3 · Tên phụ: — · ISBN: — · Ấn bản: —</small>
-                                <small class="d-block text-secondary">Số trang: — · Ảnh bìa: —</small>
-                                <small class="d-block text-secondary">Mô tả: —</small>
+                                <div class="fw-semibold text-dark">Số đỏ</div>
+                                <div class="slib-book-meta">
+                                    <span><i class="bi bi-hash" aria-hidden="true"></i>Mã: 3</span>
+                                    <span>ISBN: —</span>
+                                    <span>Ấn bản: —</span>
+                                </div>
                             </td>
                             <td>Nhà xuất bản Văn học</td>
                             <td>Tiếng Việt</td>
-                            <td class="text-nowrap">— / —</td>
+                            <td class="text-nowrap tabular-nums">— / —</td>
                             <td>Vũ Trọng Phụng</td>
-                            <td>Văn học</td>
-                            <td><a asp-controller="BookCopy" asp-action="Index" asp-route-bookId="3">Quản lý</a></td>
-                            <td><span class="badge bg-success-subtle text-success-emphasis">Đang hoạt động</span></td>
+                            <td><span class="badge bg-primary-subtle">Văn học</span></td>
+                            <td>
+                                <a asp-controller="BookCopy" asp-action="Index" asp-route-bookId="3" class="text-decoration-none fw-medium">
+                                    <i class="bi bi-upc-scan me-1" aria-hidden="true"></i>Quản lý
+                                </a>
+                            </td>
+                            <td>
+                                <span class="badge bg-success-subtle">
+                                    <span class="slib-status-dot" aria-hidden="true"></span>Đang hoạt động
+                                </span>
+                            </td>
                             <td class="text-end text-nowrap">
-                                <a asp-controller="BookCopy" asp-action="Index" asp-route-bookId="3"
-                                   class="btn btn-sm btn-outline-primary"
-                                   aria-label="Quản lý bản sao Số đỏ" title="Quản lý bản sao">
-                                    <i class="bi bi-upc-scan" aria-hidden="true"></i>
-                                </a>
-                                <a asp-action="EditBook" asp-route-id="3"
-                                   class="btn btn-sm btn-outline-secondary"
-                                   aria-label="Cập nhật Số đỏ" title="Cập nhật">
-                                    <i class="bi bi-pencil" aria-hidden="true"></i>
-                                </a>
-                                <a asp-action="DeleteBook" asp-route-id="3"
-                                   class="btn btn-sm btn-outline-danger"
-                                   aria-label="Ngừng hoạt động Số đỏ" title="Ngừng hoạt động">
-                                    <i class="bi bi-archive" aria-hidden="true"></i>
-                                </a>
+                                <div class="d-inline-flex gap-1">
+                                    <a asp-controller="BookCopy" asp-action="Index" asp-route-bookId="3"
+                                       class="btn btn-sm btn-outline-primary slib-icon-btn"
+                                       aria-label="Quản lý bản sao Số đỏ" title="Quản lý bản sao">
+                                        <i class="bi bi-upc-scan" aria-hidden="true"></i>
+                                    </a>
+                                    <a asp-action="EditBook" asp-route-id="3"
+                                       class="btn btn-sm btn-outline-secondary slib-icon-btn"
+                                       aria-label="Cập nhật Số đỏ" title="Cập nhật">
+                                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                                    </a>
+                                    <a asp-action="DeleteBook" asp-route-id="3"
+                                       class="btn btn-sm btn-outline-danger slib-icon-btn"
+                                       aria-label="Ngừng hoạt động Số đỏ" title="Ngừng hoạt động">
+                                        <i class="bi bi-archive" aria-hidden="true"></i>
+                                    </a>
+                                </div>
                             </td>
                         </tr>
                         <tr>
                             <td>
-                                <div class="fw-semibold">Lão Hạc</div>
-                                <small class="d-block text-secondary">Mã: 4 · Tên phụ: — · ISBN: — · Ấn bản: —</small>
-                                <small class="d-block text-secondary">Số trang: — · Ảnh bìa: —</small>
-                                <small class="d-block text-secondary">Mô tả: —</small>
+                                <div class="fw-semibold text-dark">Lão Hạc</div>
+                                <div class="slib-book-meta">
+                                    <span><i class="bi bi-hash" aria-hidden="true"></i>Mã: 4</span>
+                                    <span>ISBN: —</span>
+                                    <span>Ấn bản: —</span>
+                                </div>
                             </td>
                             <td>Nhà xuất bản Văn học</td>
                             <td>Tiếng Việt</td>
-                            <td class="text-nowrap">— / —</td>
+                            <td class="text-nowrap tabular-nums">— / —</td>
                             <td>Nam Cao</td>
-                            <td>Văn học</td>
-                            <td><a asp-controller="BookCopy" asp-action="Index" asp-route-bookId="4">Quản lý</a></td>
-                            <td><span class="badge bg-secondary-subtle text-secondary-emphasis">Ngừng hoạt động</span></td>
+                            <td><span class="badge bg-primary-subtle">Văn học</span></td>
+                            <td>
+                                <a asp-controller="BookCopy" asp-action="Index" asp-route-bookId="4" class="text-decoration-none fw-medium">
+                                    <i class="bi bi-upc-scan me-1" aria-hidden="true"></i>Quản lý
+                                </a>
+                            </td>
+                            <td>
+                                <span class="badge bg-secondary-subtle">
+                                    <span class="slib-status-dot" aria-hidden="true"></span>Ngừng hoạt động
+                                </span>
+                            </td>
                             <td class="text-end text-nowrap">
-                                <a asp-controller="BookCopy" asp-action="Index" asp-route-bookId="4"
-                                   class="btn btn-sm btn-outline-primary"
-                                   aria-label="Quản lý bản sao Lão Hạc" title="Quản lý bản sao">
-                                    <i class="bi bi-upc-scan" aria-hidden="true"></i>
-                                </a>
-                                <a asp-action="EditBook" asp-route-id="4"
-                                   class="btn btn-sm btn-outline-secondary"
-                                   aria-label="Cập nhật Lão Hạc" title="Cập nhật">
-                                    <i class="bi bi-pencil" aria-hidden="true"></i>
-                                </a>
+                                <div class="d-inline-flex gap-1">
+                                    <a asp-controller="BookCopy" asp-action="Index" asp-route-bookId="4"
+                                       class="btn btn-sm btn-outline-primary slib-icon-btn"
+                                       aria-label="Quản lý bản sao Lão Hạc" title="Quản lý bản sao">
+                                        <i class="bi bi-upc-scan" aria-hidden="true"></i>
+                                    </a>
+                                    <a asp-action="EditBook" asp-route-id="4"
+                                       class="btn btn-sm btn-outline-secondary slib-icon-btn"
+                                       aria-label="Cập nhật Lão Hạc" title="Cập nhật">
+                                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                                    </a>
+                                </div>
                             </td>
                         </tr>
                     </tbody>
@@ -221,7 +264,7 @@
         </div>
 
         <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <small class="text-secondary">Danh sách đầu sách</small>
+            <small class="text-secondary">Mỗi dòng là một đầu sách; bấm biểu tượng mã vạch để quản lý bản sao.</small>
             <nav aria-label="Phân trang đầu sách">
                 <ul class="pagination pagination-sm mb-0">
                     <li class="page-item disabled">

@@ -1,6 +1,30 @@
-﻿@{
-    ViewData["Title"] = "Privacy Policy";
+@{
+    ViewData["Title"] = "Chính sách bảo mật";
+    ViewBag.Description = "Quy định sử dụng và bảo mật dữ liệu nội bộ trong hệ thống thư viện SLib.";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<div class="container-fluid">
+    <section class="card" style="max-width: 820px;">
+        <div class="card-header">
+            <h2 class="card-title">
+                <span class="slib-header-icon" aria-hidden="true"><i class="bi bi-shield-check"></i></span>
+                Cam kết bảo mật thông tin
+            </h2>
+        </div>
+        <div class="card-body">
+            <p class="mb-3">
+                Hệ thống quản trị thư viện nội bộ <strong>SLib</strong> chỉ phục vụ công tác quản lý kho sách,
+                hồ sơ độc giả, nhân viên và nghiệp vụ lưu thông mượn – trả tài liệu.
+            </p>
+            <p class="text-secondary mb-0">
+                Mọi thông tin cá nhân của độc giả và nhân viên được lưu trữ nội bộ, chỉ hiển thị theo phân quyền
+                tài khoản và không chia sẻ ra bên ngoài khi chưa có sự cho phép.
+            </p>
+        </div>
+        <div class="card-footer">
+            <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>Quay lại trang chủ
+            </a>
+        </div>
+    </section>
+</div>

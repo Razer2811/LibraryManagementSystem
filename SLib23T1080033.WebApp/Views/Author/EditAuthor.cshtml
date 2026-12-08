@@ -1,92 +1,72 @@
-﻿@model Author
+@model Author
 
 @{
     ViewData["Title"] = "Chỉnh sửa tác giả";
-    ViewBag.Description = "Cập nhật thông tin của tác giả đã chọn.";
+    ViewBag.Description = "Cập nhật thông tin và tiểu sử của tác giả đã chọn.";
 }
 
-<!-- Tiêu đề + breadcrumb -->
-<div class="app-content-header">
-    <div class="container-fluid">
-        <div class="row align-items-center">
-        
-            <div class="col-sm-2">
-                <ol class="breadcrumb float-sm-end mb-0">
-                    <li class="breadcrumb-item"><a href="/">Trang chủ</a></li>
-                    <li class="breadcrumb-item"><a asp-action="Index">Tác giả</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">Chỉnh sửa</li>
-                </ol>
-            </div>
-        </div>
-    </div>
-</div>
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-xl-8 col-lg-10">
+            <form asp-action="EditAuthor" asp-route-id="@Model.AuthorId" method="post">
+                @Html.AntiForgeryToken()
+                <section class="card" aria-labelledby="author-edit-title">
+                    <div class="card-header">
+                        <h2 id="author-edit-title" class="card-title">
+                            <span class="slib-header-icon warm" aria-hidden="true"><i class="bi bi-pencil-square"></i></span>
+                            Thông tin tác giả
+                        </h2>
+                    </div>
+                    <div class="card-body">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small mb-3"></div>
+                        <input type="hidden" asp-for="AuthorId" />
 
-<div class="app-content">
-    <div class="container-fluid">
-        <p class="text-secondary mb-3">@ViewBag.Description</p>
-        <div class="row">
-            <div class="col-xl-8 col-lg-10">
-
-                <form asp-action="EditAuthor" asp-route-id="@Model.AuthorId" method="post">
-                    @Html.AntiForgeryToken()
-                    <div class="card">
-                        <div class="card-body">
-
-                            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
-
-                            <input type="hidden" asp-for="AuthorId" />
-
-                            <div class="mb-3">
-                                <label asp-for="AuthorName" class="form-label">Tên tác giả</label>
-                                <input asp-for="AuthorName" class="form-control"
-                                       placeholder="Nhập tên tác giả" autofocus />
-                                <span asp-validation-for="AuthorName" class="text-danger small"></span>
-                            </div>
-
-                            <div class="mb-3">
-                                <label asp-for="Biography" class="form-label">Tiểu sử</label>
-                                <textarea asp-for="Biography" class="form-control" rows="5"
-                                          placeholder="Nhập tiểu sử tác giả"></textarea>
-                                <span asp-validation-for="Biography" class="text-danger small"></span>
-                            </div>
-
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label asp-for="BirthDate" class="form-label">Ngày sinh</label>
-                                    <input asp-for="BirthDate" type="date"
-                                           asp-format="{0:yyyy-MM-dd}" class="form-control" />
-                                    <span asp-validation-for="BirthDate" class="text-danger small"></span>
-                                </div>
-
-                                <div class="col-md-6 mb-3">
-                                    <label asp-for="DeathDate" class="form-label">Ngày mất</label>
-                                    <input asp-for="DeathDate" type="date"
-                                           asp-format="{0:yyyy-MM-dd}" class="form-control" />
-                                    <span asp-validation-for="DeathDate" class="text-danger small"></span>
-                                </div>
-                            </div>
-
-                            <div class="form-check mb-0">
-                                <input asp-for="IsActive" class="form-check-input" />
-                                <label asp-for="IsActive" class="form-check-label">Đang hoạt động</label>
-                            </div>
-
+                        <div class="mb-3">
+                            <label asp-for="AuthorName" class="form-label">Tên tác giả <span class="text-danger">*</span></label>
+                            <input asp-for="AuthorName" class="form-control"
+                                   placeholder="Nhập tên tác giả" autofocus />
+                            <span asp-validation-for="AuthorName" class="text-danger small d-block mt-1"></span>
                         </div>
 
-                        <!-- Hàng nút: lưu bên trái, quay lại bên cạnh -->
-                        <div class="card-footer d-flex flex-wrap gap-2">
-                            <button type="submit" class="btn btn-dark">
-                                <i class="bi bi-check-lg me-1"></i>Lưu thay đổi
-                            </button>
-                            <a asp-action="Index" class="btn btn-outline-secondary">
-                                <i class="bi bi-arrow-left me   -1"></i>Quay lại
-                            </a>
+                        <div class="mb-3">
+                            <label asp-for="Biography" class="form-label">Tiểu sử</label>
+                            <textarea asp-for="Biography" class="form-control" rows="4"
+                                      placeholder="Nhập tiểu sử tác giả"></textarea>
+                            <span asp-validation-for="Biography" class="text-danger small d-block mt-1"></span>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="BirthDate" class="form-label">Ngày sinh</label>
+                                <input asp-for="BirthDate" type="date"
+                                       asp-format="{0:yyyy-MM-dd}" class="form-control" />
+                                <span asp-validation-for="BirthDate" class="text-danger small d-block mt-1"></span>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="DeathDate" class="form-label">Ngày mất</label>
+                                <input asp-for="DeathDate" type="date"
+                                       asp-format="{0:yyyy-MM-dd}" class="form-control" />
+                                <span asp-validation-for="DeathDate" class="text-danger small d-block mt-1"></span>
+                            </div>
+                        </div>
+
+                        <div class="form-check form-check-card mb-0">
+                            <input asp-for="IsActive" class="form-check-input" />
+                            <label asp-for="IsActive" class="form-check-label fw-medium">Đang hoạt động</label>
                         </div>
                     </div>
 
-                </form>
-
-            </div>
+                    <div class="card-footer d-flex flex-wrap justify-content-between gap-2">
+                        <a asp-action="Index" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left" aria-hidden="true"></i>Quay lại
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg" aria-hidden="true"></i>Lưu thay đổi
+                        </button>
+                    </div>
+                </section>
+            </form>
         </div>
     </div>
 </div>

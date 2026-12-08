@@ -1,32 +1,68 @@
-﻿@{
+@{
     ViewBag.Title = "Quản lý trả sách";
-    ViewBag.Description = "Ghi nhận sách hoàn trả và tình trạng tài liệu.";
+    ViewBag.Description = "Ghi nhận tài liệu hoàn trả, kiểm tra tình trạng và đưa sách về đúng vị trí lưu trữ.";
 }
 
-<p class="text-secondary mb-3">@ViewBag.Description</p>
-<div class="editorial-page">
-    <section class="editorial-hero">
+<div class="container-fluid editorial-page">
+    <section class="editorial-hero" aria-labelledby="return-hero-title">
         <div>
-            <p class="editorial-kicker">05 / Khép lại một vòng tròn</p>
-            <h1 class="editorial-title">Mỗi lần trả sách là một lần mở đầu mới.</h1>
-            <p class="editorial-lede">Ghi nhận sách quay về, kiểm tra tình trạng và đưa chúng trở lại đúng vị trí trong bộ sưu tập.</p>
+            <p class="editorial-kicker">Lưu thông · Trả sách</p>
+            <h2 id="return-hero-title" class="editorial-title">Mỗi lần trả sách là một lần mở đầu mới.</h2>
+            <p class="editorial-lede">
+                Ghi nhận sách quay về, đánh giá tình trạng vật lý và cập nhật trạng thái sẵn sàng cho độc giả kế tiếp.
+            </p>
             <div class="editorial-actions">
-                <a class="btn btn-primary" href="#return-list"><i class="bi bi-box-arrow-in-down me-1"></i> Ghi nhận trả sách</a>
-                <a class="btn btn-outline-secondary" href="#return-list">Lịch sử trả</a>
+                <a class="btn btn-primary" href="#return-list">
+                    <i class="bi bi-box-arrow-in-down" aria-hidden="true"></i>Ghi nhận trả sách
+                </a>
+                <a class="btn btn-outline-secondary" href="#return-list">
+                    <i class="bi bi-clock-history" aria-hidden="true"></i>Lịch sử trả
+                </a>
             </div>
         </div>
         <div class="editorial-note">
-            <strong>Một kết thúc đẹp giữ cho câu chuyện tiếp tục.</strong>
-            Quy trình trả sách rõ ràng giúp kho sách luôn sẵn sàng cho người đọc tiếp theo.
+            <strong>Một kết thúc gọn gàng giữ cho hành trình tiếp nối.</strong>
+            Quy trình tiếp nhận rõ ràng giúp kho sách luôn minh bạch, hạn chế thất lạc và rút ngắn thời gian xếp kệ.
         </div>
     </section>
 
-    <section class="editorial-section" id="return-list">
-        <div class="editorial-section-heading"><h2>Giao dịch gần đây</h2><span>Return desk</span></div>
-        <div class="editorial-list">
-            <div class="editorial-list-row"><span>01</span><div><strong>Chưa có giao dịch trả sách</strong><small>Các giao dịch mới sẽ được hiển thị tại đây.</small></div><span class="editorial-pill">Sẵn sàng</span></div>
-            <div class="editorial-list-row"><span>02</span><div><strong>Kiểm tra tình trạng</strong><small>Ghi nhận tình trạng tài liệu sau khi tiếp nhận.</small></div><em><i class="bi bi-arrow-right"></i></em></div>
-            <div class="editorial-list-row"><span>03</span><div><strong>Đưa về vị trí lưu trữ</strong><small>Cập nhật vị trí để độc giả dễ dàng tìm thấy.</small></div><em><i class="bi bi-arrow-right"></i></em></div>
+    <section id="return-list" aria-label="Quy trình và giao dịch trả sách">
+        <div class="card">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <h3 class="card-title">Quầy tiếp nhận trả sách</h3>
+                    <small class="text-secondary">Quy trình 3 bước chuẩn khi tiếp nhận tài liệu hoàn trả</small>
+                </div>
+                <span class="badge bg-success-subtle">
+                    <span class="slib-status-dot" aria-hidden="true"></span>Sẵn sàng
+                </span>
+            </div>
+            <div class="card-body p-0">
+                <div class="editorial-list-row">
+                    <span class="editorial-list-num">01</span>
+                    <div>
+                        <strong>Tiếp nhận &amp; đối chiếu mã vạch</strong>
+                        <small>Các giao dịch trả sách mới nhất sẽ được hiển thị tại đây sau khi kết nối dữ liệu.</small>
+                    </div>
+                    <span class="badge bg-primary-subtle">Bước 1</span>
+                </div>
+                <div class="editorial-list-row">
+                    <span class="editorial-list-num">02</span>
+                    <div>
+                        <strong>Kiểm tra tình trạng vật lý</strong>
+                        <small>Đánh giá tình trạng cuốn sách (Mới, Tốt, Khá, Hư hỏng) và ghi chú nếu cần.</small>
+                    </div>
+                    <span class="badge bg-secondary-subtle">Bước 2</span>
+                </div>
+                <div class="editorial-list-row">
+                    <span class="editorial-list-num">03</span>
+                    <div>
+                        <strong>Cập nhật vị trí lưu trữ</strong>
+                        <small>Đưa bản sao trở lại đúng tầng, phòng và kệ để độc giả dễ dàng tra cứu.</small>
+                    </div>
+                    <span class="badge bg-secondary-subtle">Bước 3</span>
+                </div>
+            </div>
         </div>
-    </div>
+    </section>
 </div>

@@ -1,51 +1,50 @@
 @model MemberType
+
 @{
     ViewData["Title"] = "Xóa loại độc giả";
     ViewBag.Description = "Kiểm tra quy định mượn trước khi xác nhận xóa loại độc giả.";
 }
 
-<div class="app-content-header">
-    <div class="container-fluid">
-        <div class="row align-items-center">
-            <div class="col-sm-6">
-                <ol class="breadcrumb float-sm-end mb-0">
-                    <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
-                    <li class="breadcrumb-item"><a asp-action="Index">Loại độc giả</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">Xóa loại độc giả</li>
-                </ol>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="app-content">
-    <div class="container-fluid">
-        <p class="text-secondary mb-3">@ViewBag.Description</p>
-        <div class="row">
-            <div class="col-xl-8 col-lg-10">
-            <div class="card">
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-xl-7 col-lg-9">
+            <section class="card" aria-labelledby="delete-membertype-title">
+                <div class="card-header slib-delete-header">
+                    <h2 id="delete-membertype-title" class="card-title mb-0">
+                        <i class="bi bi-trash" aria-hidden="true"></i>Xác nhận xóa loại độc giả
+                    </h2>
+                </div>
                 <div class="card-body">
-                    <p class="mb-4">Bạn có chắc chắn muốn xóa loại độc giả này không? <span class="text-danger">Thao tác này không thể hoàn tác.</span></p>
-                    <dl class="row mb-0">
-                        <dt class="col-sm-4 fw-normal text-secondary">Tên loại</dt>
-                        <dd class="col-sm-8 fw-medium">@Model.TypeName</dd>
-                        <dt class="col-sm-4 fw-normal text-secondary">Số sách mượn tối đa</dt>
-                        <dd class="col-sm-8">@Model.MaxActiveLoans</dd>
-                        <dt class="col-sm-4 fw-normal text-secondary">Thời hạn mượn</dt>
-                        <dd class="col-sm-8">@Model.LoanPeriodDays ngày</dd>
-                        <dt class="col-sm-4 fw-normal text-secondary">Số lần gia hạn</dt>
-                        <dd class="col-sm-8">@Model.MaxRenewals</dd>
+                    <p class="mb-3">
+                        Bạn có chắc chắn muốn xóa loại độc giả này không?
+                        <strong class="text-danger">Thao tác này không thể hoàn tác.</strong>
+                    </p>
+                    <dl class="row slib-detail-list">
+                        <dt class="col-sm-4">Tên loại</dt>
+                        <dd class="col-sm-8 fw-semibold">@Model.TypeName</dd>
+
+                        <dt class="col-sm-4">Số sách mượn tối đa</dt>
+                        <dd class="col-sm-8 tabular-nums">@Model.MaxActiveLoans cuốn</dd>
+
+                        <dt class="col-sm-4">Thời hạn mượn</dt>
+                        <dd class="col-sm-8 tabular-nums">@Model.LoanPeriodDays ngày</dd>
+
+                        <dt class="col-sm-4">Số lần gia hạn</dt>
+                        <dd class="col-sm-8 tabular-nums">@Model.MaxRenewals lần</dd>
                     </dl>
                 </div>
-                <div class="card-footer d-flex flex-wrap gap-2">
-                    <form asp-action="DeleteMemberTypeConfirmed" asp-route-id="@Model.MemberTypeId" method="post">
+                <div class="card-footer d-flex flex-wrap justify-content-between gap-2">
+                    <a asp-action="Index" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left" aria-hidden="true"></i>Quay lại
+                    </a>
+                    <form asp-action="DeleteMemberTypeConfirmed" asp-route-id="@Model.MemberTypeId" method="post" class="m-0">
                         @Html.AntiForgeryToken()
-                        <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>Xác nhận xóa</button>
+                        <button type="submit" class="btn btn-danger">
+                            <i class="bi bi-trash" aria-hidden="true"></i>Xác nhận xóa
+                        </button>
                     </form>
-                    <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Quay lại</a>
                 </div>
-                </div>
-            </div>
+            </section>
         </div>
     </div>
 </div>

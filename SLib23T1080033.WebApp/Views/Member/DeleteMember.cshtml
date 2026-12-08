@@ -2,63 +2,56 @@
 
 @{
     ViewData["Title"] = "Xóa độc giả";
-    ViewBag.Description = "Xem lại hồ sơ và điều kiện xóa trước khi xác nhận.";
+    ViewBag.Description = "Xem lại thông tin hồ sơ và điều kiện xóa trước khi xác nhận.";
 }
 
-<div class="app-content-header">
-    <div class="container-fluid">
-        <ol class="breadcrumb mb-0">
-            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
-            <li class="breadcrumb-item"><a asp-action="Index">Độc giả</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Xóa độc giả</li>
-        </ol>
-    </div>
-</div>
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-xl-7 col-lg-9">
+            <section class="card" aria-labelledby="delete-member-title">
+                <div class="card-header slib-delete-header">
+                    <h2 id="delete-member-title" class="card-title mb-0">
+                        <i class="bi bi-person-x" aria-hidden="true"></i>Xác nhận xóa độc giả
+                    </h2>
+                </div>
+                <div class="card-body">
+                    <p class="mb-3">
+                        Bạn có chắc chắn muốn xóa hồ sơ độc giả này không?
+                        <strong class="text-danger">Thao tác này không thể hoàn tác.</strong>
+                    </p>
+                    <dl class="row slib-detail-list">
+                        <dt class="col-sm-4">Mã độc giả</dt>
+                        <dd class="col-sm-8 fw-semibold tabular-nums">@Model.MemberCode</dd>
 
-<div class="app-content">
-    <div class="container-fluid">
-        <p class="text-secondary mb-3">@ViewBag.Description</p>
-        <div class="row justify-content-center">
-            <div class="col-xl-8 col-lg-10">
-                <div class="card">
-                    <div class="card-header">
-                        <h3 class="card-title"><i class="bi bi-person-x me-2"></i>Xác nhận xóa độc giả</h3>
-                    </div>
-                    <div class="card-body">
-                        <p class="mb-4">
-                            Bạn có chắc chắn muốn xóa hồ sơ này không?
-                            <span class="text-danger">Thao tác này không thể hoàn tác.</span>
-                        </p>
-                        <dl class="row mb-0">
-                            <dt class="col-sm-4 fw-normal text-secondary">Mã độc giả</dt>
-                            <dd class="col-sm-8 fw-medium">@Model.MemberCode</dd>
-                            <dt class="col-sm-4 fw-normal text-secondary">Họ tên</dt>
-                            <dd class="col-sm-8 fw-medium">@Model.FullName</dd>
-                            <dt class="col-sm-4 fw-normal text-secondary">Loại độc giả</dt>
-                            <dd class="col-sm-8">@Model.MemberTypeName</dd>
-                            <dt class="col-sm-4 fw-normal text-secondary">Email</dt>
-                            <dd class="col-sm-8">@(Model.Email ?? "—")</dd>
-                            <dt class="col-sm-4 fw-normal text-secondary">Trạng thái</dt>
-                            <dd class="col-sm-8">@Model.MemberStatus</dd>
-                        </dl>
-                        <div class="alert alert-warning mt-3 mb-0">
-                            <i class="bi bi-exclamation-triangle me-1"></i>
-                            Độc giả có lịch sử mượn sách không thể bị xóa.
-                        </div>
-                    </div>
-                    <div class="card-footer d-flex flex-wrap gap-2">
-                        <form asp-action="DeleteMemberConfirmed" asp-route-id="@Model.MemberId" method="post">
-                            @Html.AntiForgeryToken()
-                            <button type="submit" class="btn btn-danger">
-                                <i class="bi bi-trash me-1"></i>Xác nhận xóa
-                            </button>
-                        </form>
-                        <a asp-action="Index" class="btn btn-outline-secondary">
-                            <i class="bi bi-arrow-left me-1"></i>Quay lại
-                        </a>
+                        <dt class="col-sm-4">Họ tên</dt>
+                        <dd class="col-sm-8 fw-semibold">@Model.FullName</dd>
+
+                        <dt class="col-sm-4">Loại độc giả</dt>
+                        <dd class="col-sm-8">@Model.MemberTypeName</dd>
+
+                        <dt class="col-sm-4">Email</dt>
+                        <dd class="col-sm-8">@(Model.Email ?? "—")</dd>
+
+                        <dt class="col-sm-4">Trạng thái</dt>
+                        <dd class="col-sm-8">@Model.MemberStatus</dd>
+                    </dl>
+                    <div class="alert alert-warning mt-4 mb-0">
+                        <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
+                        Độc giả đã có lịch sử mượn sách không thể bị xóa khỏi hệ thống.
                     </div>
                 </div>
-            </div>
+                <div class="card-footer d-flex flex-wrap justify-content-between gap-2">
+                    <a asp-action="Index" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left" aria-hidden="true"></i>Quay lại
+                    </a>
+                    <form asp-action="DeleteMemberConfirmed" asp-route-id="@Model.MemberId" method="post" class="m-0">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-danger">
+                            <i class="bi bi-trash" aria-hidden="true"></i>Xác nhận xóa
+                        </button>
+                    </form>
+                </div>
+            </section>
         </div>
     </div>
 </div>

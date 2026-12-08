@@ -1,33 +1,29 @@
 @model MemberType
+
 @{
-    ViewData["Title"] = "Sửa loại độc giả";
-    ViewBag.Description = "Cập nhật thông tin và quy định mượn của loại độc giả.";
+    ViewData["Title"] = "Cập nhật loại độc giả";
+    ViewBag.Description = "Chỉnh sửa thông tin và quy định mượn của loại độc giả.";
 }
 
-<div class="app-content-header">
-    <div class="container-fluid">
-        <ol class="breadcrumb float-sm-end mb-0">
-            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
-            <li class="breadcrumb-item"><a asp-action="Index">Loại độc giả</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Sửa loại độc giả</li>
-        </ol>
-    </div>
-</div>
-
-<div class="app-content">
-    <div class="container-fluid">
-        <p class="text-secondary mb-3">@ViewBag.Description</p>
+<div class="container-fluid">
+    <div class="row justify-content-center">
         <div class="col-xl-8 col-lg-10">
             <form asp-action="EditMemberType" asp-route-id="@Model.MemberTypeId" method="post">
                 @Html.AntiForgeryToken()
                 <input type="hidden" asp-for="MemberTypeId" />
-                <div class="card">
+                <section class="card" aria-labelledby="membertype-edit-title">
+                    <div class="card-header">
+                        <h2 id="membertype-edit-title" class="card-title">
+                            <span class="slib-header-icon warm" aria-hidden="true"><i class="bi bi-pencil-square"></i></span>
+                            Thông tin loại độc giả
+                        </h2>
+                    </div>
                     <div class="card-body">
-                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small mb-3"></div>
                         <div class="mb-3">
-                            <label asp-for="TypeName" class="form-label">Tên loại độc giả</label>
-                            <input asp-for="TypeName" class="form-control" />
-                            <span asp-validation-for="TypeName" class="text-danger"></span>
+                            <label asp-for="TypeName" class="form-label">Tên loại độc giả <span class="text-danger">*</span></label>
+                            <input asp-for="TypeName" class="form-control" autofocus />
+                            <span asp-validation-for="TypeName" class="text-danger small d-block mt-1"></span>
                         </div>
                         <div class="row">
                             <div class="col-md-4 mb-3">
@@ -35,7 +31,7 @@
                                 <input asp-for="MaxActiveLoans" type="number" min="0" class="form-control" />
                             </div>
                             <div class="col-md-4 mb-3">
-                                <label asp-for="LoanPeriodDays" class="form-label">Thời hạn mượn</label>
+                                <label asp-for="LoanPeriodDays" class="form-label">Thời hạn mượn (ngày)</label>
                                 <input asp-for="LoanPeriodDays" type="number" min="1" class="form-control" />
                             </div>
                             <div class="col-md-4 mb-3">
@@ -43,16 +39,20 @@
                                 <input asp-for="MaxRenewals" type="number" min="0" class="form-control" />
                             </div>
                         </div>
-                        <div class="form-check">
+                        <div class="form-check form-check-card mb-0">
                             <input asp-for="IsActive" class="form-check-input" />
-                            <label asp-for="IsActive" class="form-check-label">Đang hoạt động</label>
+                            <label asp-for="IsActive" class="form-check-label fw-medium">Đang hoạt động</label>
                         </div>
                     </div>
-                    <div class="card-footer d-flex flex-wrap gap-2">
-                        <button type="submit" class="btn btn-dark"><i class="bi bi-check-lg me-1"></i>Lưu thay đổi</button>
-                        <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Quay lại</a>
+                    <div class="card-footer d-flex flex-wrap justify-content-between gap-2">
+                        <a asp-action="Index" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left" aria-hidden="true"></i>Quay lại
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg" aria-hidden="true"></i>Lưu thay đổi
+                        </button>
                     </div>
-                </div>
+                </section>
             </form>
         </div>
     </div>

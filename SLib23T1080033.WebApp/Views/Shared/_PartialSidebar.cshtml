@@ -1,149 +1,138 @@
-﻿<!--begin::Sidebar-->
-<aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
+<!--begin::Sidebar-->
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
+    string NavClass(params string[] controllers) =>
+        controllers.Any(c => c.Equals(currentController, StringComparison.OrdinalIgnoreCase))
+            ? "nav-link active"
+            : "nav-link";
+}
+<aside class="app-sidebar slib-sidebar shadow" data-bs-theme="dark">
     <!--begin::Sidebar Brand-->
     <div class="sidebar-brand">
-        <a href="#" class="brand-link">
-            <img src="~/favicon.ico" alt="Logo" class="brand-image opacity-75 shadow" />
-            <span class="brand-text fw-light">SLib.23T1080033</span>
+        <a asp-controller="Home" asp-action="Index" class="brand-link">
+            <span class="slib-brand-mark" aria-hidden="true">
+                <i class="bi bi-book-half"></i>
+            </span>
+            <span>
+                <span class="slib-brand-title">SLib</span>
+                <span class="slib-brand-sub">Library Admin</span>
+            </span>
         </a>
     </div>
     <!--end::Sidebar Brand-->
+
     <!--begin::Sidebar Wrapper-->
     <div class="sidebar-wrapper">
-        <nav class="mt-2">
-            <!--begin::Sidebar Menu-->
+        <nav aria-label="Điều hướng chính">
             <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" role="navigation"
-                aria-label="Main navigation" data-accordion="false" id="navigation">
+                data-accordion="false" id="navigation">
 
+                <li class="nav-header">Tổng quan</li>
                 <li class="nav-item">
-                    <a href="~/" class="nav-link">
-                        <i class="nav-icon bi bi-house"></i>
+                    <a asp-controller="Home" asp-action="Index" class="@NavClass("Home")">
+                        <i class="bi bi-house-door" aria-hidden="true"></i>
                         <p>Trang chủ</p>
                     </a>
                 </li>
 
-                @if (User.IsInRole(WebUserRoles.Administrator))
-                {
-                    <li class="nav-item menu-open">
-                        <a href="#" class="nav-link active">
-                            <i class="bi bi-folder"></i>
-                            <p>
-                                Danh mục dữ liệu
-                                <i class="nav-arrow bi bi-chevron-right"></i>
-                            </p>
-                        </a>
-                        <ul class="nav nav-treeview">
-                            <li class="nav-item">
-                                <a href="~/Publisher" class="nav-link">
-                                    <i class="bi bi-building"></i>
-                                    <p>Nhà xuất bản</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a href="~/Author" class="nav-link">
-                                    <i class="bi bi-person-badge"></i>
-                                    <p>Tác giả</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a href="~/Category" class="nav-link">
-                                    <i class="bi bi-tags"></i>
-                                    <p>Phân loại sách</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a href="~/Language" class="nav-link">
-                                    <i class="bi bi-translate"></i>
-                                    <p>Ngôn ngữ</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a href="~/MemberType" class="nav-link">
-                                    <i class="bi bi-people"></i>
-                                    <p>Phân loại độc giả</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a href="~/Location" class="nav-link">
-                                    <i class="bi bi-archive"></i>
-                                    <p>Nơi lưu trữ sách</p>
-                                </a>
-                            </li>
-                        </ul>
-                    </li>
-                }
-
+                <li class="nav-header">Nghiệp vụ thư viện</li>
                 <li class="nav-item menu-open">
-                    <a href="#" class="nav-link active">
-                        <i class="bi bi-briefcase"></i>
+                    <a href="#" class="nav-link nav-group-toggle">
+                        <i class="bi bi-briefcase" aria-hidden="true"></i>
                         <p>
-                            Nghiệp vụ
-                            <i class="nav-arrow bi bi-chevron-right"></i>
+                            Quản lý nghiệp vụ
+                            <i class="nav-arrow bi bi-chevron-right" aria-hidden="true"></i>
                         </p>
                     </a>
                     <ul class="nav nav-treeview">
                         <li class="nav-item">
-                            <a href="~/Book" class="nav-link">
-                                <i class="bi bi-book"></i>
-                                <p>Quản lý sách</p>
+                            <a asp-controller="Book" asp-action="Index" class="@NavClass("Book", "BookCopy")">
+                                <i class="bi bi-book" aria-hidden="true"></i>
+                                <p>Quản lý đầu sách</p>
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a href="~/Member" class="nav-link">
-                                <i class="bi bi-person-lines-fill"></i>
+                            <a asp-controller="Member" asp-action="Index" class="@NavClass("Member")">
+                                <i class="bi bi-person-lines-fill" aria-hidden="true"></i>
                                 <p>Quản lý độc giả</p>
                             </a>
                         </li>
                         @if (User.IsInRole(WebUserRoles.Administrator))
                         {
                             <li class="nav-item">
-                                <a href="~/Employee" class="nav-link">
-                                    <i class="bi bi-person-workspace"></i>
+                                <a asp-controller="Employee" asp-action="Index" class="@NavClass("Employee")">
+                                    <i class="bi bi-person-workspace" aria-hidden="true"></i>
                                     <p>Quản lý nhân viên</p>
                                 </a>
                             </li>
                         }
                         <li class="nav-item">
-                            <a href="~/Borrowing" class="nav-link">
-                                <i class="bi bi-journal-arrow-up"></i>
+                            <a asp-controller="Borrowing" asp-action="Index" class="@NavClass("Borrowing")">
+                                <i class="bi bi-journal-arrow-up" aria-hidden="true"></i>
                                 <p>Quản lý mượn sách</p>
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a href="~/Return" class="nav-link">
-                                <i class="nav-icon bi bi-boxes"></i>
+                            <a asp-controller="Return" asp-action="Index" class="@NavClass("Return")">
+                                <i class="bi bi-box-arrow-in-down" aria-hidden="true"></i>
                                 <p>Quản lý trả sách</p>
                             </a>
                         </li>
                     </ul>
                 </li>
 
-                <li class="nav-item menu-open">
-                    <a href="#" class="nav-link active">
-                        <i class="nav-icon bi bi-cash-stack"></i>
-                        <p>
-                            Quản lý bán hàng
-                            <i class="nav-arrow bi bi-chevron-right"></i>
-                        </p>
-                    </a>
-                    <ul class="nav nav-treeview">
-                        <li class="nav-item">
-                            <a href="#" class="nav-link">
-                                <i class="nav-icon bi bi-cart-plus"></i>
-                                <p>Lập đơn hàng</p>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a href="#" class="nav-link">
-                                <i class="nav-icon bi bi-receipt"></i>
-                                <p>Quản lý đơn hàng</p>
-                            </a>
-                        </li>
-                    </ul>
-                </li>
-
+                @if (User.IsInRole(WebUserRoles.Administrator))
+                {
+                    <li class="nav-header">Danh mục dữ liệu</li>
+                    <li class="nav-item menu-open">
+                        <a href="#" class="nav-link nav-group-toggle">
+                            <i class="bi bi-folder2-open" aria-hidden="true"></i>
+                            <p>
+                                Danh mục hệ thống
+                                <i class="nav-arrow bi bi-chevron-right" aria-hidden="true"></i>
+                            </p>
+                        </a>
+                        <ul class="nav nav-treeview">
+                            <li class="nav-item">
+                                <a asp-controller="Publisher" asp-action="Index" class="@NavClass("Publisher")">
+                                    <i class="bi bi-building" aria-hidden="true"></i>
+                                    <p>Nhà xuất bản</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a asp-controller="Author" asp-action="Index" class="@NavClass("Author")">
+                                    <i class="bi bi-person-badge" aria-hidden="true"></i>
+                                    <p>Tác giả</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a asp-controller="Category" asp-action="Index" class="@NavClass("Category")">
+                                    <i class="bi bi-tags" aria-hidden="true"></i>
+                                    <p>Phân loại sách</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a asp-controller="Language" asp-action="Index" class="@NavClass("Language")">
+                                    <i class="bi bi-translate" aria-hidden="true"></i>
+                                    <p>Ngôn ngữ</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a asp-controller="MemberType" asp-action="Index" class="@NavClass("MemberType")">
+                                    <i class="bi bi-people" aria-hidden="true"></i>
+                                    <p>Phân loại độc giả</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a asp-controller="Location" asp-action="Index" class="@NavClass("Location")">
+                                    <i class="bi bi-archive" aria-hidden="true"></i>
+                                    <p>Nơi lưu trữ sách</p>
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                }
             </ul>
-            <!--end::Sidebar Menu-->
         </nav>
     </div>
     <!--end::Sidebar Wrapper-->

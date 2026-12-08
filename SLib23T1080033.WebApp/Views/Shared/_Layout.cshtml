@@ -1,12 +1,12 @@
-﻿<!doctype html>
-<html lang="en">
+<!doctype html>
+<html lang="vi">
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-    <title>Quản lý thư viện</title>
+    <title>@(string.IsNullOrWhiteSpace(ViewData["Title"]?.ToString()) ? "Quản lý thư viện — SLib" : $"{ViewData["Title"]} — SLib")</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="~/lib/overlay-scrollbars/overlayscrollbars.min.css">
     <link rel="stylesheet" href="~/lib/bootstrap/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/lib/adminlte/css/adminlte.css" />
@@ -16,7 +16,7 @@
     }
 </head>
 
-<body class="layout-fixed fixed-header fixed-footer sidebar-expand-lg sidebar-open bg-body-tertiary">
+<body class="layout-fixed fixed-header fixed-footer sidebar-expand-lg sidebar-open">
     <div class="app-wrapper">
         @{
             await Html.RenderPartialAsync("_PartialHeader");
@@ -25,57 +25,31 @@
 
         <!--begin::App Main-->
         <main class="app-main">
-            <!--begin::App Content Header-->
-            <div class="app-content-header">
-                <div class="container-fluid">
-                    <div class="row">
-                        <div class="col-sm-12">
-                            <h3 class="mb-4">@ViewBag.Title</h3>
-                        </div>
+            @if (!string.IsNullOrWhiteSpace(ViewBag.Title?.ToString()) && ViewBag.HidePageHeader is not true)
+            {
+                <div class="app-content-header slib-page-header">
+                    <div class="slib-page-header-inner">
+                        <h1 class="slib-page-title">@ViewBag.Title</h1>
+                        @if (!string.IsNullOrWhiteSpace(ViewBag.Description?.ToString()))
+                        {
+                            <p class="slib-page-subtitle">@ViewBag.Description</p>
+                        }
                     </div>
                 </div>
-            </div>
-            <!--end::App Content Header-->
+            }
+
             <!--begin::App Content-->
-            <div class="app-content"> 
+            <div class="app-content">
                 @RenderBody()
             </div>
             <!--end::App Content-->
-
         </main>
         <!--end::App Main-->
 
         @{
             await Html.RenderPartialAsync("_PartialFooter");
         }
-
     </div>
-
-    @* <div class="modal fade" id="exampleModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content">
-
-                <div class="modal-header">
-                    <h5 class="modal-title">Tiêu đề Modal</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-
-                <div class="modal-body">
-                    Nội dung modal ở đây...
-                </div>
-
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                        Đóng
-                    </button>
-                    <button type="button" class="btn btn-primary">
-                        Lưu
-                    </button>
-                </div>
-
-            </div>
-        </div>
-    </div> *@
 
     <script src="~/lib/overlay-scrollbars/overlayscrollbars.browser.es6.min.js"></script>
     <script src="~/lib/popperjs/popper.min.js"></script>
@@ -87,5 +61,4 @@
         await RenderSectionAsync("Scripts", required: false);
     }
 </body>
-
 </html>

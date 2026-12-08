@@ -2,75 +2,61 @@
 
 @{
     ViewData["Title"] = "Thêm danh mục";
-    ViewBag.Description = "Nhập thông tin để tạo danh mục sách mới.";
+    ViewBag.Description = "Nhập thông tin để tạo phân loại sách mới.";
 }
 
-<!-- Breadcrumb: một dòng, căn trái thẳng hàng với tiêu đề -->
-<div class="app-content-header">
-    <div class="container-fluid">
-        <ol class="breadcrumb mb-0">
-            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
-            <li class="breadcrumb-item"><a asp-action="Index">Danh mục</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Thêm danh mục</li>
-        </ol>
-    </div>
-</div>
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-xl-8 col-lg-10">
+            <form asp-action="CreateCategory" method="post">
+                <section class="card" aria-labelledby="category-create-title">
+                    <div class="card-header">
+                        <h2 id="category-create-title" class="card-title">
+                            <span class="slib-header-icon warm" aria-hidden="true"><i class="bi bi-tags"></i></span>
+                            Thông tin danh mục
+                        </h2>
+                    </div>
+                    <div class="card-body">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small mb-3"></div>
 
-<div class="app-content">
-    <div class="container-fluid">
-        <p class="text-secondary mb-3">@ViewBag.Description</p>
-        <div class="row justify-content-center">
-            <div class="col-xl-8 col-lg-10">
-
-                <form asp-action="CreateCategory" method="post">
-
-                    <div class="card">
-                        <div class="card-body">
-
-                            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
-
-                            <div class="mb-3">
-                                <label asp-for="CategoryName" class="form-label">Tên danh mục</label>
-                                <input asp-for="CategoryName" class="form-control"
-                                       placeholder="Nhập tên danh mục" autofocus />
-                                <span asp-validation-for="CategoryName" class="text-danger small"></span>
-                            </div>
-
-                            <div class="mb-3">
-                                <label asp-for="ParentCategoryId" class="form-label">Danh mục cha</label>
-                                <select asp-for="ParentCategoryId" asp-items="ViewBag.ParentCategories" class="form-select">
-                                    <option value="">-- Không có danh mục cha --</option>
-                                </select>
-                                <span asp-validation-for="ParentCategoryId" class="text-danger small"></span>
-                            </div>
-
-                            <div class="mb-3">
-                                <label asp-for="Description" class="form-label">Mô tả</label>
-                                <textarea asp-for="Description" class="form-control" rows="4"
-                                          placeholder="Nhập mô tả danh mục"></textarea>
-                                <span asp-validation-for="Description" class="text-danger small"></span>
-                            </div>
-
-                            <div class="form-check mb-0">
-                                <input asp-for="IsActive" class="form-check-input" />
-                                <label asp-for="IsActive" class="form-check-label">Đang hoạt động</label>
-                            </div>
-
+                        <div class="mb-3">
+                            <label asp-for="CategoryName" class="form-label">Tên danh mục <span class="text-danger">*</span></label>
+                            <input asp-for="CategoryName" class="form-control"
+                                   placeholder="Nhập tên danh mục" autofocus />
+                            <span asp-validation-for="CategoryName" class="text-danger small d-block mt-1"></span>
                         </div>
 
-                        <div class="card-footer d-flex flex-wrap gap-2">
-                            <button type="submit" class="btn btn-dark">
-                                <i class="bi bi-check-lg me-1"></i>Thêm danh mục
-                            </button>
-                            <a asp-action="Index" class="btn btn-outline-secondary">
-                                <i class="bi bi-arrow-left me-1"></i>Quay lại
-                            </a>
+                        <div class="mb-3">
+                            <label asp-for="ParentCategoryId" class="form-label">Danh mục cha</label>
+                            <select asp-for="ParentCategoryId" asp-items="ViewBag.ParentCategories" class="form-select">
+                                <option value="">— Không có danh mục cha —</option>
+                            </select>
+                            <span asp-validation-for="ParentCategoryId" class="text-danger small d-block mt-1"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label">Mô tả</label>
+                            <textarea asp-for="Description" class="form-control" rows="4"
+                                      placeholder="Nhập mô tả danh mục"></textarea>
+                            <span asp-validation-for="Description" class="text-danger small d-block mt-1"></span>
+                        </div>
+
+                        <div class="form-check form-check-card mb-0">
+                            <input asp-for="IsActive" class="form-check-input" />
+                            <label asp-for="IsActive" class="form-check-label fw-medium">Đang hoạt động</label>
                         </div>
                     </div>
 
-                </form>
-
-            </div>
+                    <div class="card-footer d-flex flex-wrap justify-content-between gap-2">
+                        <a asp-action="Index" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left" aria-hidden="true"></i>Quay lại
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg" aria-hidden="true"></i>Thêm danh mục
+                        </button>
+                    </div>
+                </section>
+            </form>
         </div>
     </div>
 </div>

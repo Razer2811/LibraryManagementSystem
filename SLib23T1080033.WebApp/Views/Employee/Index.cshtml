@@ -1,188 +1,201 @@
-﻿@model SLib23T1080033.Models.DTOs.EmployeePageDTO
+@model SLib23T1080033.Models.DTOs.EmployeePageDTO
 
 @{
     ViewData["Title"] = "Quản lý nhân viên";
-    ViewBag.Description = "Tìm kiếm, lọc và quản lý hồ sơ cùng trạng thái làm việc của nhân viên.";
+    ViewBag.Description = "Tìm kiếm, lọc và quản lý hồ sơ cùng trạng thái làm việc của nhân viên thư viện.";
 }
 
-<div class="app-content">
-    <div class="container-fluid">
-        <p class="text-secondary mb-3">@ViewBag.Description</p>
-        @if (TempData["SuccessMessage"] is string successMessage)
-        {
-            <div class="alert alert-success alert-dismissible fade show" role="alert">
-                @successMessage
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
-            </div>
-        }
-        @if (TempData["ErrorMessage"] is string errorMessage)
-        {
-            <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                @errorMessage
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
-            </div>
-        }
+<div class="container-fluid">
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle me-2" aria-hidden="true"></i>@successMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-circle me-2" aria-hidden="true"></i>@errorMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+        </div>
+    }
 
-        <div class="card">
-            <div class="card-header">
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <form asp-action="Index" method="get" class="row g-2 flex-grow-1 align-items-center">
-                        <div class="col-12 col-md-4">
-                            <input type="search" name="name" value="@ViewBag.Name" class="form-control"
-                                   placeholder="Tìm theo họ tên hoặc email" aria-label="Tìm theo họ tên hoặc email" />
+    <section class="card" aria-label="Danh sách nhân viên">
+        <div class="card-header">
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+                <form asp-action="Index" method="get" class="row g-2 flex-grow-1 align-items-end">
+                    <div class="col-12 col-md-5">
+                        <label for="employeeSearch" class="form-label small text-secondary mb-1">Tìm nhân viên</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+                            <input id="employeeSearch" type="search" name="name" value="@ViewBag.Name" class="form-control"
+                                   placeholder="Họ tên hoặc email nhân viên..." />
                         </div>
-                        <div class="col-12 col-md-4">
-                            <select name="isWorking" class="form-select" aria-label="Lọc theo trạng thái làm việc">
-                                @if (ViewBag.IsWorking is null)
-                                {
-                                    <option value="" selected>Tất cả trạng thái</option>
-                                }
-                                else
-                                {
-                                    <option value="">Tất cả trạng thái</option>
-                                }
-                                @if (ViewBag.IsWorking is bool working && working)
-                                {
-                                    <option value="true" selected>Đang làm việc</option>
-                                }
-                                else
-                                {
-                                    <option value="true">Đang làm việc</option>
-                                }
-                                @if (ViewBag.IsWorking is bool notWorking && !notWorking)
-                                {
-                                    <option value="false" selected>Đã ngừng làm việc</option>
-                                }
-                                else
-                                {
-                                    <option value="false">Đã ngừng làm việc</option>
-                                }
-                            </select>
-                        </div>
-                        <div class="col-12 col-md-4 d-flex gap-2">
-                            <button type="submit" class="btn btn-outline-secondary">
-                                <i class="bi bi-search me-1"></i>Lọc
-                            </button>
-                            <a asp-action="Index" class="btn btn-outline-secondary">Xóa lọc</a>
-                        </div>
-                    </form>
-
-                    <a asp-action="CreateEmployee" class="btn btn-dark">
-                        <i class="bi bi-plus-lg me-1"></i>Thêm nhân viên
-                    </a>
-                </div>
-            </div>
-
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead>
-                            <tr>
-                                <th>Họ tên</th>
-                                <th>Email / Điện thoại</th>
-                                <th>Ngày sinh</th>
-                                <th>Địa chỉ</th>
-                                <th>Trạng thái</th>
-                                <th class="text-end">Thao tác</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @if (Model.Items.Count == 0)
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-4">
+                        <label for="employeeStatusFilter" class="form-label small text-secondary mb-1">Trạng thái làm việc</label>
+                        <select id="employeeStatusFilter" name="isWorking" class="form-select">
+                            @if (ViewBag.IsWorking is null)
                             {
-                                <tr>
-                                    <td colspan="6" class="text-center text-secondary py-4">
-                                        Không tìm thấy nhân viên phù hợp.
-                                    </td>
-                                </tr>
+                                <option value="" selected>Tất cả trạng thái</option>
                             }
-                            @foreach (var employee in Model.Items)
+                            else
                             {
-                                var fullName = $"{employee.LastName} {employee.FirstName}";
-                                <tr>
-                                    <td class="fw-medium">@fullName</td>
-                                    <td>
-                                        <div>@employee.Email</div>
-                                        <small class="text-secondary">@(employee.Phone ?? "—")</small>
-                                    </td>
-                                    <td class="text-nowrap">@(employee.DateOfBirth?.ToString("dd/MM/yyyy") ?? "—")</td>
-                                    <td>@(employee.Address ?? "—")</td>
-                                    <td>
-                                        @if (employee.IsWorking)
-                                        {
-                                            <span class="badge bg-success-subtle text-success-emphasis">Đang làm việc</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-secondary-subtle text-secondary-emphasis">Đã ngừng làm việc</span>
-                                        }
-                                    </td>
-                                    <td class="text-end">
-                                        <div class="d-inline-flex flex-wrap justify-content-end gap-1">
-                                            <a asp-action="EditEmployee" asp-route-id="@employee.EmployeeId"
-                                               class="btn btn-sm btn-outline-secondary" title="Sửa nhân viên"
-                                               aria-label="Sửa nhân viên @fullName">
-                                                <i class="bi bi-pencil"></i>
-                                            </a>
-                                            <form asp-action="SetWorking" method="post" class="d-inline">
-                                                @Html.AntiForgeryToken()
-                                                <input type="hidden" name="id" value="@employee.EmployeeId" />
-                                                <input type="hidden" name="working" value="@(!employee.IsWorking)" />
-                                                <button type="submit" class="btn btn-sm btn-outline-warning"
-                                                        title="@(employee.IsWorking ? "Ngừng làm việc" : "Khôi phục làm việc")"
-                                                        aria-label="@(employee.IsWorking ? "Ngừng làm việc" : "Khôi phục làm việc") của @fullName">
-                                                    <i class="bi @(employee.IsWorking ? "bi-person-dash" : "bi-person-check")"></i>
-                                                </button>
-                                            </form>
-                                            <a asp-action="DeleteEmployee" asp-route-id="@employee.EmployeeId"
-                                               class="btn btn-sm btn-outline-danger" title="Xóa nhân viên"
-                                               aria-label="Xóa nhân viên @fullName">
-                                                <i class="bi bi-trash"></i>
-                                            </a>
-                                        </div>
-                                    </td>
-                                </tr>
+                                <option value="">Tất cả trạng thái</option>
                             }
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+                            @if (ViewBag.IsWorking is bool working && working)
+                            {
+                                <option value="true" selected>Đang làm việc</option>
+                            }
+                            else
+                            {
+                                <option value="true">Đang làm việc</option>
+                            }
+                            @if (ViewBag.IsWorking is bool notWorking && !notWorking)
+                            {
+                                <option value="false" selected>Đã ngừng làm việc</option>
+                            }
+                            else
+                            {
+                                <option value="false">Đã ngừng làm việc</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-3 d-flex gap-2">
+                        <button type="submit" class="btn btn-outline-secondary flex-grow-1">
+                            <i class="bi bi-funnel" aria-hidden="true"></i>Lọc
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary slib-icon-btn" title="Xóa bộ lọc" aria-label="Xóa bộ lọc">
+                            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                </form>
 
-            <div class="card-footer d-flex justify-content-center align-items-center">
-                @if (Model.TotalPages > 1)
-                {
-                    <nav aria-label="Phân trang nhân viên">
-                        <ul class="pagination pagination-sm mb-0">
-                            <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
-                                @if (Model.Page <= 1)
-                                {
-                                    <span class="page-link">Trước</span>
-                                }
-                                else
-                                {
-                                    <a class="page-link" asp-action="Index" asp-route-name="@ViewBag.Name"
-                                       asp-route-isWorking="@ViewBag.IsWorking"
-                                       asp-route-page="@(Model.Page - 1)" asp-route-pageSize="@Model.PageSize">Trước</a>
-                                }
-                            </li>
-                            <li class="page-item active" aria-current="page">
-                                <span class="page-link">Trang @Model.Page / @Model.TotalPages</span>
-                            </li>
-                            <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
-                                @if (Model.Page >= Model.TotalPages)
-                                {
-                                    <span class="page-link">Sau</span>
-                                }
-                                else
-                                {
-                                    <a class="page-link" asp-action="Index" asp-route-name="@ViewBag.Name"
-                                       asp-route-isWorking="@ViewBag.IsWorking"
-                                       asp-route-page="@(Model.Page + 1)" asp-route-pageSize="@Model.PageSize">Sau</a>
-                                }
-                            </li>
-                        </ul>
-                    </nav>
-                }
+                <a asp-action="CreateEmployee" class="btn btn-primary flex-shrink-0">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>Thêm nhân viên
+                </a>
             </div>
         </div>
-    </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Họ tên</th>
+                            <th>Email / Điện thoại</th>
+                            <th>Ngày sinh</th>
+                            <th>Địa chỉ</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Items.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="6" class="p-0">
+                                    <div class="slib-empty-state">
+                                        <span class="slib-empty-icon" aria-hidden="true"><i class="bi bi-person-workspace"></i></span>
+                                        <h4>Không tìm thấy nhân viên phù hợp</h4>
+                                        <p>Thử thay đổi điều kiện lọc hoặc thêm tài khoản nhân viên mới.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                        @foreach (var employee in Model.Items)
+                        {
+                            var fullName = $"{employee.LastName} {employee.FirstName}";
+                            <tr>
+                                <td class="fw-semibold text-dark">@fullName</td>
+                                <td>
+                                    <div>@employee.Email</div>
+                                    <small class="text-secondary">@(employee.Phone ?? "—")</small>
+                                </td>
+                                <td class="text-nowrap tabular-nums">@(employee.DateOfBirth?.ToString("dd/MM/yyyy") ?? "—")</td>
+                                <td>@(employee.Address ?? "—")</td>
+                                <td>
+                                    @if (employee.IsWorking)
+                                    {
+                                        <span class="badge bg-success-subtle">
+                                            <span class="slib-status-dot" aria-hidden="true"></span>Đang làm việc
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary-subtle">
+                                            <span class="slib-status-dot" aria-hidden="true"></span>Đã ngừng làm việc
+                                        </span>
+                                    }
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <div class="d-inline-flex gap-1">
+                                        <a asp-action="EditEmployee" asp-route-id="@employee.EmployeeId"
+                                           class="btn btn-sm btn-outline-secondary slib-icon-btn" title="Sửa nhân viên"
+                                           aria-label="Sửa nhân viên @fullName">
+                                            <i class="bi bi-pencil" aria-hidden="true"></i>
+                                        </a>
+                                        <form asp-action="SetWorking" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@employee.EmployeeId" />
+                                            <input type="hidden" name="working" value="@(!employee.IsWorking)" />
+                                            <button type="submit" class="btn btn-sm btn-outline-warning slib-icon-btn"
+                                                    title="@(employee.IsWorking ? "Ngừng làm việc" : "Khôi phục làm việc")"
+                                                    aria-label="@(employee.IsWorking ? "Ngừng làm việc" : "Khôi phục làm việc") của @fullName">
+                                                <i class="bi @(employee.IsWorking ? "bi-person-dash" : "bi-person-check")" aria-hidden="true"></i>
+                                            </button>
+                                        </form>
+                                        <a asp-action="DeleteEmployee" asp-route-id="@employee.EmployeeId"
+                                           class="btn btn-sm btn-outline-danger slib-icon-btn" title="Xóa nhân viên"
+                                           aria-label="Xóa nhân viên @fullName">
+                                            <i class="bi bi-trash" aria-hidden="true"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <small class="text-secondary">Trang <strong>@Model.Page</strong> / @Model.TotalPages</small>
+                <nav aria-label="Phân trang nhân viên">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                            @if (Model.Page <= 1)
+                            {
+                                <span class="page-link">Trước</span>
+                            }
+                            else
+                            {
+                                <a class="page-link" asp-action="Index" asp-route-name="@ViewBag.Name"
+                                   asp-route-isWorking="@ViewBag.IsWorking"
+                                   asp-route-page="@(Model.Page - 1)" asp-route-pageSize="@Model.PageSize">Trước</a>
+                            }
+                        </li>
+                        <li class="page-item active" aria-current="page">
+                            <span class="page-link">@Model.Page / @Model.TotalPages</span>
+                        </li>
+                        <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                            @if (Model.Page >= Model.TotalPages)
+                            {
+                                <span class="page-link">Sau</span>
+                            }
+                            else
+                            {
+                                <a class="page-link" asp-action="Index" asp-route-name="@ViewBag.Name"
+                                   asp-route-isWorking="@ViewBag.IsWorking"
+                                   asp-route-page="@(Model.Page + 1)" asp-route-pageSize="@Model.PageSize">Sau</a>
+                            }
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        }
+    </section>
 </div>

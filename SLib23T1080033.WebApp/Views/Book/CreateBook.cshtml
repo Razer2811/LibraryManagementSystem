@@ -1,22 +1,24 @@
 @{
     ViewData["Title"] = "Thêm đầu sách";
-    ViewBag.Description = "Nhập thông tin cơ bản để tạo một đầu sách mới.";
+    ViewBag.Description = "Nhập thông tin cơ bản để tạo một đầu sách mới trong kho thư viện.";
 }
 
 <div class="container-fluid">
-    <p class="text-secondary mb-3">@ViewBag.Description</p>
-
     <div class="row justify-content-center">
         <div class="col-xl-8 col-lg-10">
             <form>
                 <section class="card" aria-labelledby="book-basic-info-title">
                     <div class="card-header">
                         <div class="d-flex align-items-center gap-3">
-                            <i class="bi bi-book text-primary fs-4" aria-hidden="true"></i>
+                            <span class="slib-header-icon" aria-hidden="true">
+                                <i class="bi bi-book"></i>
+                            </span>
                             <div>
-                                <h2 id="book-basic-info-title" class="h5 mb-1">Thông tin cơ bản</h2>
+                                <h2 id="book-basic-info-title" class="h6 fw-bold mb-0" style="color: var(--slib-text-strong);">
+                                    Thông tin cơ bản
+                                </h2>
                                 <p class="text-secondary small mb-0">
-                                    Tác giả, phân loại và thông tin mô tả sẽ được bổ sung ở bước cập nhật.
+                                    Tác giả, phân loại và mô tả chi tiết có thể bổ sung ngay ở bước cập nhật.
                                 </p>
                             </div>
                         </div>
@@ -26,7 +28,7 @@
                         <div class="mb-3">
                             <label for="title" class="form-label">Tên sách <span class="text-danger">*</span></label>
                             <input id="title" name="Title" type="text" class="form-control"
-                                   maxlength="300" placeholder="Nhập tên sách" required autofocus />
+                                   maxlength="300" placeholder="Nhập tên đầu sách" required autofocus />
                         </div>
 
                         <div class="row">
@@ -54,26 +56,26 @@
                                 <label for="publicationYear" class="form-label">Năm xuất bản</label>
                                 <input id="publicationYear" name="PublicationYear" type="number"
                                        class="form-control" min="1000" max="9999"
-                                       placeholder="Nhập năm xuất bản" />
+                                       placeholder="Ví dụ: 2024" />
                             </div>
                             <div class="col-md-6">
                                 <label for="pageCount" class="form-label">Số trang</label>
                                 <input id="pageCount" name="PageCount" type="number"
-                                       class="form-control" min="1" placeholder="Nhập số trang" />
+                                       class="form-control" min="1" placeholder="Ví dụ: 240" />
                             </div>
                         </div>
                     </div>
 
                     <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
                         <a asp-controller="Book" asp-action="Index" class="btn btn-outline-secondary">
-                            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Quay lại danh sách
+                            <i class="bi bi-arrow-left" aria-hidden="true"></i>Quay lại danh sách
                         </a>
                         <div class="d-flex flex-wrap gap-2">
                             <button type="button" class="btn btn-outline-primary">
-                                <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>Lưu và nhập sách mới
+                                <i class="bi bi-plus-circle" aria-hidden="true"></i>Lưu và nhập sách mới
                             </button>
-                            <button type="button" class="btn btn-dark">
-                                <i class="bi bi-arrow-right-circle me-1" aria-hidden="true"></i>Lưu và tiếp tục cập nhật
+                            <button type="button" class="btn btn-primary">
+                                <i class="bi bi-arrow-right-circle" aria-hidden="true"></i>Lưu và tiếp tục cập nhật
                             </button>
                         </div>
                     </div>

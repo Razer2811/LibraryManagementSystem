@@ -1,42 +1,36 @@
 @model Category
 
 @{
-    ViewData["Title"] = "Sửa danh mục";
-    ViewBag.Description = "Cập nhật thông tin của danh mục đã chọn.";
+    ViewData["Title"] = "Cập nhật danh mục";
+    ViewBag.Description = "Chỉnh sửa thông tin của phân loại sách đã chọn.";
 }
 
-<div class="app-content-header">
-    <div class="container-fluid">
-        <ol class="breadcrumb float-sm-end mb-0">
-            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
-            <li class="breadcrumb-item"><a asp-action="Index">Danh mục</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Sửa danh mục</li>
-        </ol>
-    </div>
-</div>
-
-<div class="app-content">
-    <div class="container-fluid">
-        <p class="text-secondary mb-3">@ViewBag.Description</p>
+<div class="container-fluid">
+    <div class="row justify-content-center">
         <div class="col-xl-8 col-lg-10">
             <form asp-action="EditCategory" asp-route-id="@Model.CategoryId" method="post">
                 @Html.AntiForgeryToken()
                 <input type="hidden" asp-for="CategoryId" />
-
-                <div class="card">
+                <section class="card" aria-labelledby="category-edit-title">
+                    <div class="card-header">
+                        <h2 id="category-edit-title" class="card-title">
+                            <span class="slib-header-icon warm" aria-hidden="true"><i class="bi bi-pencil-square"></i></span>
+                            Thông tin danh mục
+                        </h2>
+                    </div>
                     <div class="card-body">
-                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small mb-3"></div>
 
                         <div class="mb-3">
-                            <label asp-for="CategoryName" class="form-label">Tên danh mục</label>
-                            <input asp-for="CategoryName" class="form-control" />
-                            <span asp-validation-for="CategoryName" class="text-danger"></span>
+                            <label asp-for="CategoryName" class="form-label">Tên danh mục <span class="text-danger">*</span></label>
+                            <input asp-for="CategoryName" class="form-control" autofocus />
+                            <span asp-validation-for="CategoryName" class="text-danger small d-block mt-1"></span>
                         </div>
 
                         <div class="mb-3">
                             <label asp-for="ParentCategoryId" class="form-label">Danh mục cha</label>
                             <select asp-for="ParentCategoryId" asp-items="ViewBag.ParentCategories" class="form-select">
-                                <option value="">-- Không có danh mục cha --</option>
+                                <option value="">— Không có danh mục cha —</option>
                             </select>
                         </div>
 
@@ -45,20 +39,20 @@
                             <textarea asp-for="Description" class="form-control" rows="4"></textarea>
                         </div>
 
-                        <div class="form-check">
+                        <div class="form-check form-check-card mb-0">
                             <input asp-for="IsActive" class="form-check-input" />
-                            <label asp-for="IsActive" class="form-check-label">Đang hoạt động</label>
+                            <label asp-for="IsActive" class="form-check-label fw-medium">Đang hoạt động</label>
                         </div>
                     </div>
-                    <div class="card-footer d-flex flex-wrap gap-2">
-                        <button type="submit" class="btn btn-dark">
-                            <i class="bi bi-check-lg me-1"></i>Lưu thay đổi
-                        </button>
+                    <div class="card-footer d-flex flex-wrap justify-content-between gap-2">
                         <a asp-action="Index" class="btn btn-outline-secondary">
-                            <i class="bi bi-arrow-left me-1"></i>Quay lại
+                            <i class="bi bi-arrow-left" aria-hidden="true"></i>Quay lại
                         </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg" aria-hidden="true"></i>Lưu thay đổi
+                        </button>
                     </div>
-                </div>
+                </section>
             </form>
         </div>
     </div>
