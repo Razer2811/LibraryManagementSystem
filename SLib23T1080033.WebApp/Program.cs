@@ -67,6 +67,12 @@ builder.Services.AddScoped<MemberService>();
 builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
 builder.Services.AddScoped<EmployeeService>();
 
+// Đăng ký BookRepository, BookService, BookCopyRepository và BookCopyService
+builder.Services.AddScoped<IBookRepository, BookRepository>();
+builder.Services.AddScoped<BookService>();
+builder.Services.AddScoped<IBookCopyRepository, BookCopyRepository>();
+builder.Services.AddScoped<BookCopyService>();
+
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())

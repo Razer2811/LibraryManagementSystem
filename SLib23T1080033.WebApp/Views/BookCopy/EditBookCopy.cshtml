@@ -1,109 +1,126 @@
+@model SLib23T1080033.Models.DTOs.BookCopyDTO
+@using SLib23T1080033.Models.Constant
+@using SLib23T1080033.Models.DTOs
+
 @{
-    ViewData["Title"] = "Cập nhật bản sao";
-    ViewBag.Description = "Cập nhật mã vạch, vị trí lưu trữ và tình trạng của cuốn sách vật lý.";
+    ViewData["Title"] = "Cập nhật thông tin bản sao";
+    ViewBag.Description = "Cập nhật thông tin hành chính và nhập kho; tình trạng vật lý và trạng thái lưu thông được quản lý bằng thao tác riêng.";
+    var book = ViewBag.Book as BookDTO;
+
+    var statusLabel = Model.CopyStatus switch
+    {
+        DatabaseConstant.BOOKCOPIES_COPYSTATUS_AVAILABLE => "Có sẵn",
+        DatabaseConstant.BOOKCOPIES_COPYSTATUS_ONLOAN => "Đang mượn",
+        DatabaseConstant.BOOKCOPIES_COPYSTATUS_RESERVED => "Đã đặt trước",
+        DatabaseConstant.BOOKCOPIES_COPYSTATUS_LOST => "Bị mất",
+        DatabaseConstant.BOOKCOPIES_COPYSTATUS_WITHDRAWN => "Ngừng lưu thông",
+        _ => Model.CopyStatus
+    };
+
+    var conditionLabel = Model.CopyCondition switch
+    {
+        DatabaseConstant.BOOKCOPIES_COPYCONDITION_NEW => "Mới",
+        DatabaseConstant.BOOKCOPIES_COPYCONDITION_GOOD => "Tốt",
+        DatabaseConstant.BOOKCOPIES_COPYCONDITION_FAIR => "Khá",
+        DatabaseConstant.BOOKCOPIES_COPYCONDITION_DAMAGED => "Hư hỏng",
+        _ => Model.CopyCondition
+    };
 }
 
 <div class="container-fluid">
     <div class="row justify-content-center">
         <div class="col-xl-8 col-lg-10">
-            <section class="card mb-3" aria-labelledby="selected-book-title" style="border-left: 4px solid var(--slib-warm);">
-                <div class="card-body d-flex align-items-center gap-3">
-                    <span class="slib-header-icon warm" aria-hidden="true">
-                        <i class="bi bi-book"></i>
-                    </span>
-                    <div>
-                        <p class="small text-secondary mb-0">Đầu sách</p>
-                        <h2 id="selected-book-title" class="h6 fw-bold mb-0" style="font-family: var(--slib-font-serif); color: var(--slib-text-strong);">
-                            Cho tôi xin một vé đi tuổi thơ
-                        </h2>
-                        <p class="small text-secondary mb-0">Nguyễn Nhật Ánh · ISBN: —</p>
+            @if (book is not null)
+            {
+                <section class="card mb-3" aria-labelledby="selected-book-title" style="border-left: 4px solid var(--slib-warm);">
+                    <div class="card-body d-flex align-items-center gap-3">
+                        <span class="slib-header-icon warm" aria-hidden="true">
+                            <i class="bi bi-book"></i>
+                        </span>
+                        <div>
+                            <p class="small text-secondary mb-0">Đầu sách</p>
+                            <h2 id="selected-book-title" class="h6 fw-bold mb-0" style="font-family: var(--slib-font-serif); color: var(--slib-text-strong);">
+                                @book.Title
+                            </h2>
+                            <p class="small text-secondary mb-0">
+                                @(string.IsNullOrWhiteSpace(book.AuthorsText) ? "Chưa gán tác giả" : book.AuthorsText)
+                                · ISBN: @(string.IsNullOrWhiteSpace(book.ISBN) ? "—" : book.ISBN)
+                            </p>
+                        </div>
                     </div>
-                </div>
-            </section>
+                </section>
+            }
 
-            <form>
+            <form asp-action="EditBookCopy" asp-route-id="@Model.BookCopyId" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="BookCopyId" />
+                <input type="hidden" asp-for="BookId" />
+
                 <section class="card" aria-labelledby="copy-edit-title">
                     <div class="card-header">
                         <h2 id="copy-edit-title" class="card-title">
                             <span class="slib-header-icon" aria-hidden="true"><i class="bi bi-pencil-square"></i></span>
-                            Thông tin bản sao
+                            Thông tin hành chính / nhập kho (Loại Update 1)
                         </h2>
                     </div>
 
                     <div class="card-body">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small mb-3"></div>
+
                         <div class="alert alert-light border d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4" role="note">
-                            <span><strong>Mã bản sao:</strong> <span class="tabular-nums">SLIB-000001</span></span>
-                            <small class="text-secondary">Mã đầu sách được quản lý riêng.</small>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="barcode" class="form-label">Mã vạch <span class="text-danger">*</span></label>
-                            <input id="barcode" name="Barcode" type="text" class="form-control"
-                                   maxlength="50" value="SLIB-000001" required autofocus />
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="locationId" class="form-label">Vị trí lưu trữ</label>
-                                <select id="locationId" name="LocationId" class="form-select">
-                                    <option value="">Chưa xếp vị trí</option>
-                                    <option value="1" selected>Tầng 1 · Phòng A · Kệ 01</option>
-                                    <option value="2">Tầng 2 · Phòng B · Kệ 03</option>
-                                </select>
+                            <div class="d-flex flex-wrap align-items-center gap-3">
+                                <span class="small"><strong>Tình trạng vật lý:</strong> @conditionLabel</span>
+                                <span class="small"><strong>Trạng thái lưu thông:</strong> @statusLabel</span>
                             </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="acquisitionDate" class="form-label">Ngày tiếp nhận</label>
-                                <input id="acquisitionDate" name="AcquisitionDate" type="date"
-                                       class="form-control" />
-                            </div>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="acquisitionPrice" class="form-label">Giá tiếp nhận</label>
-                                <div class="input-group">
-                                    <input id="acquisitionPrice" name="AcquisitionPrice" type="number"
-                                           class="form-control" min="0" step="1000" />
-                                    <span class="input-group-text">₫</span>
-                                </div>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="copyCondition" class="form-label">Tình trạng vật lý</label>
-                                <select id="copyCondition" name="CopyCondition" class="form-select">
-                                    <option value="New">Mới</option>
-                                    <option value="Good" selected>Tốt</option>
-                                    <option value="Fair">Khá</option>
-                                    <option value="Damaged">Hư hỏng</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="copyStatus" class="form-label">Trạng thái</label>
-                            <select id="copyStatus" name="CopyStatus" class="form-select">
-                                <option value="Available" selected>Có sẵn</option>
-                                <option value="OnLoan">Đang mượn</option>
-                                <option value="Reserved">Đã đặt trước</option>
-                                <option value="Lost">Bị mất</option>
-                                <option value="Withdrawn">Ngừng lưu thông</option>
-                            </select>
-                            <small class="form-text text-secondary">
-                                Bản sao không bị xóa khỏi dữ liệu; chọn “Ngừng lưu thông” để ngừng sử dụng.
+                            <small class="text-secondary">
+                                Thay đổi tình trạng hoặc trạng thái lưu thông tại danh sách bản sao để đảm bảo đúng quy trình.
                             </small>
                         </div>
 
+                        <div class="mb-3">
+                            <label asp-for="Barcode" class="form-label">Mã vạch <span class="text-danger">*</span></label>
+                            <input asp-for="Barcode" class="form-control" maxlength="50" required autofocus />
+                            <span asp-validation-for="Barcode" class="text-danger small d-block mt-1"></span>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="LocationId" class="form-label">Vị trí lưu trữ</label>
+                                <select asp-for="LocationId" asp-items="ViewBag.Locations" class="form-select">
+                                    <option value="">Chưa xếp vị trí</option>
+                                </select>
+                                <span asp-validation-for="LocationId" class="text-danger small d-block mt-1"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="AcquisitionDate" class="form-label">Ngày tiếp nhận</label>
+                                <input asp-for="AcquisitionDate" type="date" max="@DateTime.Today.ToString("yyyy-MM-dd")"
+                                       class="form-control" />
+                                <span asp-validation-for="AcquisitionDate" class="text-danger small d-block mt-1"></span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="AcquisitionPrice" class="form-label">Giá tiếp nhận</label>
+                            <div class="input-group">
+                                <input asp-for="AcquisitionPrice" type="number" class="form-control" min="0" step="1000" />
+                                <span class="input-group-text">₫</span>
+                            </div>
+                            <span asp-validation-for="AcquisitionPrice" class="text-danger small d-block mt-1"></span>
+                        </div>
+
                         <div class="mb-0">
-                            <label for="notes" class="form-label">Ghi chú</label>
-                            <textarea id="notes" name="Notes" class="form-control" rows="3"
-                                      maxlength="500" placeholder="Ghi chú về bản sao nếu có"></textarea>
+                            <label asp-for="Notes" class="form-label">Ghi chú</label>
+                            <textarea asp-for="Notes" class="form-control" rows="3" maxlength="500"
+                                      placeholder="Ghi chú về bản sao nếu có"></textarea>
+                            <span asp-validation-for="Notes" class="text-danger small d-block mt-1"></span>
                         </div>
                     </div>
 
                     <div class="card-footer d-flex flex-wrap justify-content-between gap-2">
-                        <a asp-action="Index" asp-route-bookId="1" class="btn btn-outline-secondary">
+                        <a asp-action="Index" asp-route-bookId="@Model.BookId" class="btn btn-outline-secondary">
                             <i class="bi bi-arrow-left" aria-hidden="true"></i>Quay lại bản sao
                         </a>
-                        <button type="button" class="btn btn-primary">
+                        <button type="submit" class="btn btn-primary">
                             <i class="bi bi-check-lg" aria-hidden="true"></i>Lưu thay đổi
                         </button>
                     </div>
@@ -112,3 +129,7 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

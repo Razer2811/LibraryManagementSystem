@@ -1,10 +1,24 @@
+@model SLib23T1080033.WebApp.Models.EditBookViewModel
+
 @{
     ViewData["Title"] = "Cập nhật đầu sách";
     ViewBag.Description = "Chỉnh sửa thông tin thư mục, gán tác giả và phân loại cho đầu sách.";
 }
 
 <div class="container-fluid">
-    <form>
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle me-2" aria-hidden="true"></i>@successMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+        </div>
+    }
+
+    <form id="editBookForm" asp-action="EditBook" asp-route-id="@Model.BookId" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="BookId" />
+        <input type="hidden" asp-for="IsActive" />
+
         <section class="card" aria-labelledby="book-edit-title">
             <div class="card-header">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
@@ -14,14 +28,14 @@
                         </span>
                         <div>
                             <h2 id="book-edit-title" class="h6 fw-bold mb-0" style="color: var(--slib-text-strong);">
-                                Thông tin đầu sách
+                                Thông tin đầu sách #@Model.BookId
                             </h2>
                             <p class="text-secondary small mb-0">
-                                Cập nhật dữ liệu thư mục và danh sách tác giả, phân loại liên quan.
+                                Cập nhật đầy đủ dữ liệu thư mục, tác giả và phân loại của đầu sách.
                             </p>
                         </div>
                     </div>
-                    <a asp-controller="BookCopy" asp-action="Index" asp-route-bookId="1"
+                    <a asp-controller="BookCopy" asp-action="Index" asp-route-bookId="@Model.BookId"
                        class="btn btn-outline-primary">
                         <i class="bi bi-upc-scan" aria-hidden="true"></i>Quản lý bản sao
                     </a>
@@ -29,12 +43,23 @@
             </div>
 
             <div class="card-body">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small mb-3"></div>
+
                 <div class="alert alert-light border d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4" role="status">
                     <div class="d-flex flex-wrap align-items-center gap-2">
                         <strong class="small">Trạng thái hiện tại:</strong>
-                        <span class="badge bg-success-subtle">
-                            <span class="slib-status-dot" aria-hidden="true"></span>Đang hoạt động
-                        </span>
+                        @if (Model.IsActive)
+                        {
+                            <span class="badge bg-success-subtle">
+                                <span class="slib-status-dot" aria-hidden="true"></span>Đang hoạt động
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary-subtle">
+                                <span class="slib-status-dot" aria-hidden="true"></span>Ngừng hoạt động
+                            </span>
+                        }
                     </div>
                     <small class="text-secondary">
                         Để ngừng lưu thông đầu sách, sử dụng thao tác <strong>Ngừng hoạt động</strong> tại danh sách.
@@ -44,133 +69,135 @@
                 <div class="form-section-title">Thông tin thư mục</div>
 
                 <div class="mb-3">
-                    <label for="title" class="form-label">Tên sách <span class="text-danger">*</span></label>
-                    <input id="title" name="Title" type="text" class="form-control"
-                           maxlength="300" value="Cho tôi xin một vé đi tuổi thơ" required autofocus />
+                    <label asp-for="Title" class="form-label">Tên sách <span class="text-danger">*</span></label>
+                    <input asp-for="Title" class="form-control" maxlength="300" required autofocus />
+                    <span asp-validation-for="Title" class="text-danger small d-block mt-1"></span>
                 </div>
 
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label for="subtitle" class="form-label">Tên phụ</label>
-                        <input id="subtitle" name="Subtitle" type="text" class="form-control"
-                               maxlength="300" placeholder="Nhập tên phụ (nếu có)" />
+                        <label asp-for="Subtitle" class="form-label">Tên phụ</label>
+                        <input asp-for="Subtitle" class="form-control" maxlength="300" placeholder="Nhập tên phụ (nếu có)" />
+                        <span asp-validation-for="Subtitle" class="text-danger small d-block mt-1"></span>
                     </div>
                     <div class="col-md-6 mb-3">
-                        <label for="isbn" class="form-label">Mã ISBN</label>
-                        <input id="isbn" name="ISBN" type="text" class="form-control"
-                               maxlength="20" placeholder="Ví dụ: 978-604-1-00000-0" />
+                        <label asp-for="ISBN" class="form-label">Mã ISBN</label>
+                        <input asp-for="ISBN" class="form-control" maxlength="20" placeholder="Ví dụ: 978-604-1-00000-0" />
+                        <span asp-validation-for="ISBN" class="text-danger small d-block mt-1"></span>
                     </div>
                 </div>
 
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label for="publisherId" class="form-label">Nhà xuất bản</label>
-                        <select id="publisherId" name="PublisherId" class="form-select">
+                        <label asp-for="PublisherId" class="form-label">Nhà xuất bản</label>
+                        <select asp-for="PublisherId" asp-items="ViewBag.Publishers" class="form-select">
                             <option value="">Chọn nhà xuất bản</option>
-                            <option value="1" selected>Nhà xuất bản Trẻ</option>
-                            <option value="2">Nhà xuất bản Kim Đồng</option>
-                            <option value="3">Nhà xuất bản Văn học</option>
                         </select>
+                        <span asp-validation-for="PublisherId" class="text-danger small d-block mt-1"></span>
                     </div>
                     <div class="col-md-6 mb-3">
-                        <label for="languageId" class="form-label">Ngôn ngữ</label>
-                        <select id="languageId" name="LanguageId" class="form-select">
+                        <label asp-for="LanguageId" class="form-label">Ngôn ngữ</label>
+                        <select asp-for="LanguageId" asp-items="ViewBag.Languages" class="form-select">
                             <option value="">Chọn ngôn ngữ</option>
-                            <option value="1" selected>Tiếng Việt</option>
-                            <option value="2">Tiếng Anh</option>
                         </select>
+                        <span asp-validation-for="LanguageId" class="text-danger small d-block mt-1"></span>
                     </div>
                 </div>
 
                 <div class="row">
                     <div class="col-md-4 mb-3">
-                        <label for="publicationYear" class="form-label">Năm xuất bản</label>
-                        <input id="publicationYear" name="PublicationYear" type="number"
-                               class="form-control" min="1000" max="9999" placeholder="Ví dụ: 2024" />
+                        <label asp-for="PublicationYear" class="form-label">Năm xuất bản</label>
+                        <input asp-for="PublicationYear" type="number" class="form-control"
+                               min="1000" max="@(DateTime.Today.Year + 1)" placeholder="Ví dụ: 2024" />
+                        <span asp-validation-for="PublicationYear" class="text-danger small d-block mt-1"></span>
                     </div>
                     <div class="col-md-4 mb-3">
-                        <label for="edition" class="form-label">Ấn bản</label>
-                        <input id="edition" name="Edition" type="text" class="form-control"
-                               maxlength="50" placeholder="Ví dụ: Tái bản lần 5" />
+                        <label asp-for="Edition" class="form-label">Ấn bản</label>
+                        <input asp-for="Edition" class="form-control" maxlength="50" placeholder="Ví dụ: Tái bản lần 5" />
+                        <span asp-validation-for="Edition" class="text-danger small d-block mt-1"></span>
                     </div>
                     <div class="col-md-4 mb-3">
-                        <label for="pageCount" class="form-label">Số trang</label>
-                        <input id="pageCount" name="PageCount" type="number"
-                               class="form-control" min="1" placeholder="Ví dụ: 210" />
+                        <label asp-for="PageCount" class="form-label">Số trang</label>
+                        <input asp-for="PageCount" type="number" class="form-control" min="1" placeholder="Ví dụ: 210" />
+                        <span asp-validation-for="PageCount" class="text-danger small d-block mt-1"></span>
                     </div>
                 </div>
 
                 <div class="mb-3">
-                    <label for="description" class="form-label">Mô tả</label>
-                    <textarea id="description" name="Description" class="form-control"
-                              rows="3" placeholder="Nhập nội dung tóm tắt hoặc giới thiệu đầu sách"></textarea>
+                    <label asp-for="Description" class="form-label">Mô tả</label>
+                    <textarea asp-for="Description" class="form-control" rows="3"
+                              placeholder="Nhập nội dung tóm tắt hoặc giới thiệu đầu sách"></textarea>
+                    <span asp-validation-for="Description" class="text-danger small d-block mt-1"></span>
                 </div>
 
                 <div class="mb-4">
-                    <label for="coverImagePath" class="form-label">Đường dẫn ảnh bìa</label>
-                    <input id="coverImagePath" name="CoverImagePath" type="text"
-                           class="form-control" maxlength="500"
+                    <label asp-for="CoverImagePath" class="form-label">Đường dẫn ảnh bìa</label>
+                    <input asp-for="CoverImagePath" class="form-control" maxlength="500"
                            placeholder="Nhập đường dẫn ảnh bìa nếu có" />
+                    <span asp-validation-for="CoverImagePath" class="text-danger small d-block mt-1"></span>
                 </div>
 
                 <section class="mb-4" aria-labelledby="authors-title">
                     <div class="form-section-title" id="authors-title">Tác giả</div>
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                         <p class="small text-secondary mb-0">
-                            Chọn tác giả từ danh sách bên phải để gán vào đầu sách hoặc thêm nhanh tác giả mới.
+                            Chọn tác giả bên phải rồi chuyển sang trái (hoặc nhấp đúp). Có thể lọc nhanh hoặc thêm nhanh tác giả mới vào CSDL.
                         </p>
                         <span class="badge bg-secondary-subtle">Hỗ trợ nhiều tác giả</span>
                     </div>
 
                     <div class="row g-3 align-items-stretch">
                         <div class="col-12 col-lg-5">
-                            <label for="assignedAuthors" class="form-label">Tác giả đã gán</label>
+                            <label for="assignedAuthors" class="form-label">Tác giả của sách</label>
                             <select id="assignedAuthors" name="AssignedAuthorIds" class="form-select slib-transfer-select"
-                                    multiple size="6" aria-label="Danh sách tác giả đã gán">
-                                <option value="1" selected>Nguyễn Nhật Ánh</option>
-                                <option value="4">Tác giả cộng tác</option>
+                                    multiple size="7" aria-label="Danh sách tác giả đã gán">
+                                @foreach (var author in Model.AssignedAuthors)
+                                {
+                                    <option value="@author.AuthorId">@author.AuthorName</option>
+                                }
                             </select>
                         </div>
                         <div class="col-12 col-lg-2 d-flex flex-row flex-lg-column justify-content-center align-items-center gap-2">
                             <button type="button" class="btn btn-outline-primary" id="assignAuthorBtn"
-                                    aria-label="Gán tác giả đã chọn" title="Gán tác giả">
+                                    aria-label="Gán tác giả đã chọn" title="Chuyển sang danh sách tác giả của sách">
                                 <i class="bi bi-arrow-left d-none d-lg-inline" aria-hidden="true"></i>
                                 <i class="bi bi-arrow-up d-lg-none" aria-hidden="true"></i>
                             </button>
                             <button type="button" class="btn btn-outline-secondary" id="removeAuthorBtn"
-                                    aria-label="Gỡ tác giả đã chọn" title="Gỡ tác giả">
+                                    aria-label="Gỡ tác giả đã chọn" title="Gỡ khỏi danh sách tác giả của sách">
                                 <i class="bi bi-arrow-right d-none d-lg-inline" aria-hidden="true"></i>
                                 <i class="bi bi-arrow-down d-lg-none" aria-hidden="true"></i>
                             </button>
                         </div>
                         <div class="col-12 col-lg-5">
-                            <label for="availableAuthors" class="form-label">Tác giả trong hệ thống</label>
-                            <input id="authorSearch" name="authorSearch" type="search"
-                                   class="form-control form-control-sm mb-2" placeholder="Lọc theo tên tác giả..."
-                                   aria-label="Lọc tác giả theo tên" />
-                            <select id="availableAuthors" name="AvailableAuthorIds" class="form-select slib-transfer-select"
-                                    multiple size="4" aria-label="Tác giả có thể gán">
-                                <option value="2">Tô Hoài</option>
-                                <option value="3">Nam Cao</option>
-                                <option value="5">Vũ Trọng Phụng</option>
+                            <label for="availableAuthors" class="form-label">Tác giả có thể chọn từ CSDL</label>
+                            <input id="authorSearch" type="search" class="form-control form-control-sm mb-2"
+                                   placeholder="Lọc nhanh theo tên tác giả..." aria-label="Lọc tác giả theo tên" />
+                            <select id="availableAuthors" class="form-select slib-transfer-select"
+                                    multiple size="5" aria-label="Tác giả có thể gán">
+                                @foreach (var author in Model.AvailableAuthors)
+                                {
+                                    <option value="@author.AuthorId">@author.AuthorName</option>
+                                }
                             </select>
                             <div class="input-group input-group-sm mt-2">
                                 <label class="input-group-text" for="quickAuthorName">Thêm nhanh</label>
-                                <input id="quickAuthorName" name="quickAuthorName" type="text"
-                                       class="form-control" placeholder="Tên tác giả mới" />
-                                <button type="button" class="btn btn-outline-secondary" id="quickAddAuthorBtn">
+                                <input id="quickAuthorName" type="text" class="form-control" maxlength="200"
+                                       placeholder="Nhập tên tác giả mới..." />
+                                <button type="button" class="btn btn-outline-primary" id="quickAddAuthorBtn">
                                     <i class="bi bi-plus-lg" aria-hidden="true"></i>Thêm
                                 </button>
                             </div>
+                            <div id="quickAuthorFeedback" class="small mt-1" aria-live="polite"></div>
                         </div>
                     </div>
                 </section>
 
                 <section aria-labelledby="categories-title">
-                    <div class="form-section-title" id="categories-title">Phân loại</div>
+                    <div class="form-section-title" id="categories-title">Phân loại sách</div>
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                         <p class="small text-secondary mb-0">
-                            Chuyển phân loại giữa danh sách đã gán và danh sách chưa gán.
+                            Chuyển phân loại qua lại giữa danh sách đã gán (trái) và danh sách chưa gán trong CSDL (phải).
                         </p>
                         <span class="badge bg-secondary-subtle">Hỗ trợ nhiều phân loại</span>
                     </div>
@@ -179,33 +206,35 @@
                         <div class="col-12 col-lg-5">
                             <label for="assignedCategories" class="form-label">Phân loại đã gán</label>
                             <select id="assignedCategories" name="AssignedCategoryIds" class="form-select slib-transfer-select"
-                                    multiple size="5" aria-label="Danh sách phân loại đã gán">
-                                <option value="1" selected>Văn học</option>
-                                <option value="4" selected>Văn học thiếu nhi</option>
+                                    multiple size="6" aria-label="Danh sách phân loại đã gán">
+                                @foreach (var category in Model.AssignedCategories)
+                                {
+                                    <option value="@category.CategoryId">@category.CategoryName</option>
+                                }
                             </select>
                         </div>
                         <div class="col-12 col-lg-2 d-flex flex-row flex-lg-column justify-content-center align-items-center gap-2">
                             <button type="button" class="btn btn-outline-primary" id="assignCategoryBtn"
-                                    aria-label="Gán phân loại đã chọn" title="Gán phân loại">
+                                    aria-label="Gán phân loại đã chọn" title="Gán phân loại cho sách">
                                 <i class="bi bi-arrow-left d-none d-lg-inline" aria-hidden="true"></i>
                                 <i class="bi bi-arrow-up d-lg-none" aria-hidden="true"></i>
                             </button>
                             <button type="button" class="btn btn-outline-secondary" id="removeCategoryBtn"
-                                    aria-label="Gỡ phân loại đã chọn" title="Gỡ phân loại">
+                                    aria-label="Gỡ phân loại đã chọn" title="Gỡ phân loại khỏi sách">
                                 <i class="bi bi-arrow-right d-none d-lg-inline" aria-hidden="true"></i>
                                 <i class="bi bi-arrow-down d-lg-none" aria-hidden="true"></i>
                             </button>
                         </div>
                         <div class="col-12 col-lg-5">
-                            <label for="availableCategories" class="form-label">Phân loại chưa gán</label>
-                            <input id="categorySearch" name="categorySearch" type="search"
-                                   class="form-control form-control-sm mb-2" placeholder="Lọc theo tên phân loại..."
-                                   aria-label="Lọc phân loại theo tên" />
-                            <select id="availableCategories" name="AvailableCategoryIds" class="form-select slib-transfer-select"
+                            <label for="availableCategories" class="form-label">Phân loại chưa gán trong CSDL</label>
+                            <input id="categorySearch" type="search" class="form-control form-control-sm mb-2"
+                                   placeholder="Lọc nhanh theo tên phân loại..." aria-label="Lọc phân loại theo tên" />
+                            <select id="availableCategories" class="form-select slib-transfer-select"
                                     multiple size="5" aria-label="Phân loại có thể gán">
-                                <option value="2">Lịch sử</option>
-                                <option value="3">Khoa học</option>
-                                <option value="5">Văn hóa</option>
+                                @foreach (var category in Model.AvailableCategories)
+                                {
+                                    <option value="@category.CategoryId">@category.CategoryName</option>
+                                }
                             </select>
                         </div>
                     </div>
@@ -216,7 +245,7 @@
                 <a asp-controller="Book" asp-action="Index" class="btn btn-outline-secondary">
                     <i class="bi bi-arrow-left" aria-hidden="true"></i>Quay lại danh sách
                 </a>
-                <button type="button" class="btn btn-primary">
+                <button type="submit" class="btn btn-primary">
                     <i class="bi bi-check-lg" aria-hidden="true"></i>Lưu thay đổi
                 </button>
             </div>
@@ -225,24 +254,33 @@
 </div>
 
 @section Scripts {
+    <partial name="_ValidationScriptsPartial" />
     <script>
         (function () {
-            function wireTransfer(assignBtnId, removeBtnId, assignedId, availableId, searchId) {
+            const form = document.getElementById("editBookForm");
+            const assignedAuthors = document.getElementById("assignedAuthors");
+            const availableAuthors = document.getElementById("availableAuthors");
+            const assignedCategories = document.getElementById("assignedCategories");
+            const availableCategories = document.getElementById("availableCategories");
+
+            function moveSelected(from, to) {
+                Array.from(from.selectedOptions).forEach(opt => {
+                    opt.selected = false;
+                    opt.hidden = false;
+                    to.appendChild(opt);
+                });
+            }
+
+            function wireTransfer(assignBtnId, removeBtnId, assigned, available, searchId) {
                 const assignBtn = document.getElementById(assignBtnId);
                 const removeBtn = document.getElementById(removeBtnId);
-                const assigned = document.getElementById(assignedId);
-                const available = document.getElementById(availableId);
                 const search = document.getElementById(searchId);
-
-                function moveSelected(from, to) {
-                    Array.from(from.selectedOptions).forEach(opt => {
-                        opt.selected = false;
-                        to.appendChild(opt);
-                    });
-                }
 
                 assignBtn?.addEventListener("click", () => moveSelected(available, assigned));
                 removeBtn?.addEventListener("click", () => moveSelected(assigned, available));
+
+                available?.addEventListener("dblclick", () => moveSelected(available, assigned));
+                assigned?.addEventListener("dblclick", () => moveSelected(assigned, available));
 
                 search?.addEventListener("input", () => {
                     const q = search.value.trim().toLocaleLowerCase();
@@ -252,21 +290,83 @@
                 });
             }
 
-            wireTransfer("assignAuthorBtn", "removeAuthorBtn", "assignedAuthors", "availableAuthors", "authorSearch");
-            wireTransfer("assignCategoryBtn", "removeCategoryBtn", "assignedCategories", "availableCategories", "categorySearch");
+            wireTransfer("assignAuthorBtn", "removeAuthorBtn", assignedAuthors, availableAuthors, "authorSearch");
+            wireTransfer("assignCategoryBtn", "removeCategoryBtn", assignedCategories, availableCategories, "categorySearch");
 
+            // Trước khi submit form: chọn tất cả option trong 2 danh sách bên trái để gửi đủ ID lên server.
+            form?.addEventListener("submit", () => {
+                Array.from(assignedAuthors.options).forEach(o => { o.selected = true; });
+                Array.from(assignedCategories.options).forEach(o => { o.selected = true; });
+            });
+
+            // Thêm nhanh tác giả vào SQL Server qua endpoint /Book/QuickAddAuthor
             const quickAddBtn = document.getElementById("quickAddAuthorBtn");
             const quickInput = document.getElementById("quickAuthorName");
-            const assignedAuthors = document.getElementById("assignedAuthors");
-            quickAddBtn?.addEventListener("click", () => {
+            const feedback = document.getElementById("quickAuthorFeedback");
+            const quickAddUrl = "@Url.Action("QuickAddAuthor", "Book")";
+
+            async function handleQuickAddAuthor() {
                 const name = quickInput?.value.trim();
-                if (!name || !assignedAuthors) return;
-                const opt = document.createElement("option");
-                opt.value = "new-" + Date.now();
-                opt.textContent = name;
-                opt.selected = true;
-                assignedAuthors.appendChild(opt);
-                quickInput.value = "";
+                if (!name) {
+                    feedback.className = "small mt-1 text-danger";
+                    feedback.textContent = "Vui lòng nhập tên tác giả.";
+                    return;
+                }
+
+                const token = form?.querySelector('input[name="__RequestVerificationToken"]')?.value ?? "";
+                quickAddBtn.disabled = true;
+                feedback.className = "small mt-1 text-secondary";
+                feedback.textContent = "Đang thêm tác giả...";
+
+                try {
+                    const body = new URLSearchParams();
+                    body.append("authorName", name);
+                    body.append("__RequestVerificationToken", token);
+
+                    const res = await fetch(quickAddUrl, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                        body: body.toString()
+                    });
+
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        feedback.className = "small mt-1 text-danger";
+                        feedback.textContent = data.message || "Không thể thêm nhanh tác giả.";
+                        return;
+                    }
+
+                    const idStr = String(data.authorId);
+                    // Nếu đang nằm ở danh sách phải thì gỡ ra
+                    const existingAvailable = Array.from(availableAuthors.options).find(o => o.value === idStr);
+                    if (existingAvailable) existingAvailable.remove();
+
+                    // Nếu chưa có ở danh sách trái thì thêm vào
+                    const existingAssigned = Array.from(assignedAuthors.options).find(o => o.value === idStr);
+                    if (!existingAssigned) {
+                        const opt = document.createElement("option");
+                        opt.value = idStr;
+                        opt.textContent = data.authorName;
+                        assignedAuthors.appendChild(opt);
+                    }
+
+                    quickInput.value = "";
+                    feedback.className = "small mt-1 text-success";
+                    feedback.textContent = `Đã thêm và gán tác giả "${data.authorName}".`;
+                } catch {
+                    feedback.className = "small mt-1 text-danger";
+                    feedback.textContent = "Có lỗi kết nối khi thêm nhanh tác giả.";
+                } finally {
+                    quickAddBtn.disabled = false;
+                }
+            }
+
+            quickAddBtn?.addEventListener("click", handleQuickAddAuthor);
+            quickInput?.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleQuickAddAuthor();
+                }
             });
         })();
     </script>

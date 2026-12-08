@@ -1,3 +1,5 @@
+@model SLib23T1080033.Models.DTOs.BookDTO
+
 @{
     ViewData["Title"] = "Ngừng hoạt động đầu sách";
     ViewBag.Description = "Xác nhận ngừng sử dụng đầu sách nhưng vẫn bảo toàn lịch sử bản sao.";
@@ -15,25 +17,40 @@
                 <div class="card-body">
                     <div class="alert alert-warning mb-4" role="note">
                         <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
-                        Đầu sách sẽ được đánh dấu <code>IsActive = false</code>. Bản ghi và lịch sử bản sao
-                        vẫn được giữ nguyên trong cơ sở dữ liệu.
+                        Đầu sách sẽ được đánh dấu <code>IsActive = false</code>. Bản ghi, danh sách bản sao
+                        và lịch sử mượn trả vẫn được giữ nguyên trong cơ sở dữ liệu.
                     </div>
 
                     <dl class="row slib-detail-list">
                         <dt class="col-sm-4">Tên sách</dt>
-                        <dd class="col-sm-8 fw-semibold">Cho tôi xin một vé đi tuổi thơ</dd>
+                        <dd class="col-sm-8 fw-semibold">@Model.Title</dd>
 
                         <dt class="col-sm-4">Tác giả</dt>
-                        <dd class="col-sm-8">Nguyễn Nhật Ánh</dd>
+                        <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.AuthorsText) ? "—" : Model.AuthorsText)</dd>
 
                         <dt class="col-sm-4">Nhà xuất bản</dt>
-                        <dd class="col-sm-8">Nhà xuất bản Trẻ</dd>
+                        <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.PublisherName) ? "—" : Model.PublisherName)</dd>
+
+                        <dt class="col-sm-4">Phân loại</dt>
+                        <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.CategoriesText) ? "—" : Model.CategoriesText)</dd>
+
+                        <dt class="col-sm-4">Số bản sao hiện có</dt>
+                        <dd class="col-sm-8 tabular-nums">@Model.AvailableCopies sẵn sàng / @Model.TotalCopies tổng số</dd>
 
                         <dt class="col-sm-4">Trạng thái hiện tại</dt>
                         <dd class="col-sm-8">
-                            <span class="badge bg-success-subtle">
-                                <span class="slib-status-dot" aria-hidden="true"></span>Đang hoạt động
-                            </span>
+                            @if (Model.IsActive)
+                            {
+                                <span class="badge bg-success-subtle">
+                                    <span class="slib-status-dot" aria-hidden="true"></span>Đang hoạt động
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary-subtle">
+                                    <span class="slib-status-dot" aria-hidden="true"></span>Ngừng hoạt động
+                                </span>
+                            }
                         </dd>
                     </dl>
                 </div>
@@ -41,9 +58,12 @@
                     <a asp-controller="Book" asp-action="Index" class="btn btn-outline-secondary">
                         <i class="bi bi-arrow-left" aria-hidden="true"></i>Hủy và quay lại
                     </a>
-                    <button type="button" class="btn btn-danger">
-                        <i class="bi bi-archive" aria-hidden="true"></i>Xác nhận ngừng hoạt động
-                    </button>
+                    <form asp-action="DeleteBookConfirmed" asp-route-id="@Model.BookId" method="post" class="m-0">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-danger" @(Model.IsActive ? "" : "disabled")>
+                            <i class="bi bi-archive" aria-hidden="true"></i>Xác nhận ngừng hoạt động
+                        </button>
+                    </form>
                 </div>
             </section>
         </div>

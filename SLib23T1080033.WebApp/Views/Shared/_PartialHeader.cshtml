@@ -75,7 +75,14 @@
                                 else
                                 {
                                     <li class="breadcrumb-item">
-                                        <a asp-controller="@controllerName" asp-action="Index">@sectionName</a>
+                                        @if (controllerName.Equals("BookCopy", StringComparison.OrdinalIgnoreCase) && ViewBag.Book?.BookId is int currentBookId)
+                                        {
+                                            <a asp-controller="BookCopy" asp-action="Index" asp-route-bookId="@currentBookId">@sectionName</a>
+                                        }
+                                        else
+                                        {
+                                            <a asp-controller="@controllerName" asp-action="Index">@sectionName</a>
+                                        }
                                     </li>
                                     <li class="breadcrumb-item active" aria-current="page">@actionLabel</li>
                                 }

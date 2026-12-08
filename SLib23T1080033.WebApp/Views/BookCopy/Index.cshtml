@@ -1,99 +1,194 @@
+@model SLib23T1080033.Models.DTOs.BookCopyPageDTO
+@using SLib23T1080033.Models.Constant
+@using SLib23T1080033.Models.DTOs
+
 @{
     ViewData["Title"] = "Quản lý bản sao";
-    ViewBag.Description = "Theo dõi từng cuốn sách vật lý, mã vạch và vị trí lưu trữ thuộc đầu sách đã chọn.";
+    ViewBag.Description = "Theo dõi từng cuốn sách vật lý, mã vạch, vị trí kệ, tình trạng vật lý và trạng thái lưu thông.";
+    var book = ViewBag.Book as BookDTO;
+    var bookId = book?.BookId ?? 0;
+
+    string StatusLabel(string status) => status switch
+    {
+        DatabaseConstant.BOOKCOPIES_COPYSTATUS_AVAILABLE => "Có sẵn",
+        DatabaseConstant.BOOKCOPIES_COPYSTATUS_ONLOAN => "Đang mượn",
+        DatabaseConstant.BOOKCOPIES_COPYSTATUS_RESERVED => "Đã đặt trước",
+        DatabaseConstant.BOOKCOPIES_COPYSTATUS_LOST => "Bị mất",
+        DatabaseConstant.BOOKCOPIES_COPYSTATUS_WITHDRAWN => "Ngừng lưu thông",
+        _ => status
+    };
+
+    string StatusBadgeClass(string status) => status switch
+    {
+        DatabaseConstant.BOOKCOPIES_COPYSTATUS_AVAILABLE => "bg-success-subtle",
+        DatabaseConstant.BOOKCOPIES_COPYSTATUS_ONLOAN => "bg-primary-subtle",
+        DatabaseConstant.BOOKCOPIES_COPYSTATUS_RESERVED => "bg-warning-subtle",
+        DatabaseConstant.BOOKCOPIES_COPYSTATUS_LOST => "bg-danger-subtle",
+        _ => "bg-secondary-subtle"
+    };
+
+    string ConditionLabel(string condition) => condition switch
+    {
+        DatabaseConstant.BOOKCOPIES_COPYCONDITION_NEW => "Mới",
+        DatabaseConstant.BOOKCOPIES_COPYCONDITION_GOOD => "Tốt",
+        DatabaseConstant.BOOKCOPIES_COPYCONDITION_FAIR => "Khá",
+        DatabaseConstant.BOOKCOPIES_COPYCONDITION_DAMAGED => "Hư hỏng",
+        _ => condition
+    };
+
+    (string Value, string Label)[] AllowedNextStatuses(string current) => current switch
+    {
+        DatabaseConstant.BOOKCOPIES_COPYSTATUS_AVAILABLE =>
+        [
+            (DatabaseConstant.BOOKCOPIES_COPYSTATUS_RESERVED, "Đã đặt trước (Reserved)"),
+            (DatabaseConstant.BOOKCOPIES_COPYSTATUS_LOST, "Báo mất tại kho (Lost)"),
+            (DatabaseConstant.BOOKCOPIES_COPYSTATUS_WITHDRAWN, "Ngừng lưu thông / Thanh lý (Withdrawn)")
+        ],
+        DatabaseConstant.BOOKCOPIES_COPYSTATUS_RESERVED =>
+        [
+            (DatabaseConstant.BOOKCOPIES_COPYSTATUS_AVAILABLE, "Trả về Có sẵn (Available)"),
+            (DatabaseConstant.BOOKCOPIES_COPYSTATUS_LOST, "Báo mất tại kho (Lost)"),
+            (DatabaseConstant.BOOKCOPIES_COPYSTATUS_WITHDRAWN, "Ngừng lưu thông (Withdrawn)")
+        ],
+        DatabaseConstant.BOOKCOPIES_COPYSTATUS_LOST =>
+        [
+            (DatabaseConstant.BOOKCOPIES_COPYSTATUS_AVAILABLE, "Đã tìm thấy — Khôi phục Có sẵn (Available)"),
+            (DatabaseConstant.BOOKCOPIES_COPYSTATUS_WITHDRAWN, "Chốt thanh lý / Ngừng lưu thông (Withdrawn)")
+        ],
+        DatabaseConstant.BOOKCOPIES_COPYSTATUS_WITHDRAWN =>
+        [
+            (DatabaseConstant.BOOKCOPIES_COPYSTATUS_AVAILABLE, "Khôi phục về Có sẵn (Available)")
+        ],
+        _ => []
+    };
 }
 
 <div class="container-fluid">
-    <section class="card mb-4" aria-labelledby="selected-book-title" style="border-left: 4px solid var(--slib-warm);">
-        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
-            <div class="d-flex align-items-center gap-3">
-                <span class="slib-header-icon warm" aria-hidden="true">
-                    <i class="bi bi-book"></i>
-                </span>
-                <div>
-                    <p class="small text-secondary mb-0">Đầu sách đang quản lý</p>
-                    <h2 id="selected-book-title" class="h5 fw-bold mb-1" style="font-family: var(--slib-font-serif); color: var(--slib-text-strong);">
-                        Cho tôi xin một vé đi tuổi thơ
-                    </h2>
-                    <p class="small text-secondary mb-0">Nguyễn Nhật Ánh · ISBN: —</p>
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle me-2" aria-hidden="true"></i>@successMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-circle me-2" aria-hidden="true"></i>@errorMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+        </div>
+    }
+
+    @if (book is not null)
+    {
+        <section class="card mb-4" aria-labelledby="selected-book-title" style="border-left: 4px solid var(--slib-warm);">
+            <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="slib-header-icon warm" aria-hidden="true">
+                        <i class="bi bi-book"></i>
+                    </span>
+                    <div>
+                        <p class="small text-secondary mb-0">Đầu sách đang quản lý</p>
+                        <h2 id="selected-book-title" class="h5 fw-bold mb-1" style="font-family: var(--slib-font-serif); color: var(--slib-text-strong);">
+                            @book.Title
+                        </h2>
+                        <p class="small text-secondary mb-0">
+                            @(string.IsNullOrWhiteSpace(book.AuthorsText) ? "Chưa gán tác giả" : book.AuthorsText)
+                            · ISBN: @(string.IsNullOrWhiteSpace(book.ISBN) ? "—" : book.ISBN)
+                            · <span class="tabular-nums fw-medium">@book.AvailableCopies sẵn sàng / @book.TotalCopies bản sao</span>
+                        </p>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a asp-controller="Book" asp-action="Index" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left" aria-hidden="true"></i>Danh sách đầu sách
+                    </a>
+                    <a asp-controller="Book" asp-action="EditBook" asp-route-id="@book.BookId" class="btn btn-outline-primary">
+                        <i class="bi bi-pencil" aria-hidden="true"></i>Cập nhật đầu sách
+                    </a>
                 </div>
             </div>
-            <div class="d-flex flex-wrap gap-2">
-                <a asp-controller="Book" asp-action="Index" class="btn btn-outline-secondary">
-                    <i class="bi bi-arrow-left" aria-hidden="true"></i>Danh sách đầu sách
-                </a>
-                <a asp-controller="Book" asp-action="EditBook" asp-route-id="1" class="btn btn-outline-primary">
-                    <i class="bi bi-pencil" aria-hidden="true"></i>Cập nhật đầu sách
-                </a>
-            </div>
-        </div>
-    </section>
+        </section>
+    }
 
     <section class="card" aria-label="Danh sách bản sao">
         <div class="card-header">
             <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
-                <form method="get" class="row g-2 flex-grow-1 align-items-end">
-                    <input type="hidden" name="bookId" value="1" />
+                <form asp-action="Index" method="get" class="row g-2 flex-grow-1 align-items-end">
+                    <input type="hidden" name="bookId" value="@bookId" />
                     <div class="col-12 col-md-4">
                         <label for="copySearch" class="form-label small text-secondary mb-1">Tìm theo mã vạch</label>
                         <div class="input-group">
                             <span class="input-group-text">
                                 <i class="bi bi-upc-scan" aria-hidden="true"></i>
                             </span>
-                            <input id="copySearch" name="barcode" type="search" class="form-control"
+                            <input id="copySearch" name="barcode" type="search" value="@ViewBag.Barcode" class="form-control"
                                    placeholder="Nhập hoặc quét mã vạch..." />
                         </div>
                     </div>
                     <div class="col-12 col-sm-6 col-md-3">
                         <label for="locationFilter" class="form-label small text-secondary mb-1">Vị trí</label>
-                        <select id="locationFilter" name="locationId" class="form-select">
+                        <select id="locationFilter" name="locationId" asp-items="ViewBag.Locations" class="form-select">
                             <option value="">Tất cả vị trí</option>
-                            <option value="1">Tầng 1 · Phòng A · Kệ 01</option>
-                            <option value="2">Tầng 2 · Phòng B · Kệ 03</option>
                         </select>
                     </div>
                     <div class="col-12 col-sm-6 col-md-3">
                         <label for="copyStatusFilter" class="form-label small text-secondary mb-1">Trạng thái</label>
                         <select id="copyStatusFilter" name="status" class="form-select">
                             <option value="">Tất cả trạng thái</option>
-                            <option value="Available">Có sẵn</option>
-                            <option value="OnLoan">Đang mượn</option>
-                            <option value="Reserved">Đã đặt trước</option>
-                            <option value="Lost">Bị mất</option>
-                            <option value="Withdrawn">Ngừng lưu thông</option>
+                            @foreach (var st in new[]
+                            {
+                                (DatabaseConstant.BOOKCOPIES_COPYSTATUS_AVAILABLE, "Có sẵn"),
+                                (DatabaseConstant.BOOKCOPIES_COPYSTATUS_ONLOAN, "Đang mượn"),
+                                (DatabaseConstant.BOOKCOPIES_COPYSTATUS_RESERVED, "Đã đặt trước"),
+                                (DatabaseConstant.BOOKCOPIES_COPYSTATUS_LOST, "Bị mất"),
+                                (DatabaseConstant.BOOKCOPIES_COPYSTATUS_WITHDRAWN, "Ngừng lưu thông")
+                            })
+                            {
+                                if (string.Equals(ViewBag.Status as string, st.Item1, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <option value="@st.Item1" selected>@st.Item2</option>
+                                }
+                                else
+                                {
+                                    <option value="@st.Item1">@st.Item2</option>
+                                }
+                            }
                         </select>
                     </div>
                     <div class="col-12 col-md-2 d-flex gap-2">
                         <button type="submit" class="btn btn-outline-secondary flex-grow-1">
                             <i class="bi bi-funnel" aria-hidden="true"></i>Lọc
                         </button>
-                        <button type="reset" class="btn btn-outline-secondary slib-icon-btn"
-                                aria-label="Xóa bộ lọc" title="Xóa bộ lọc">
+                        <a asp-action="Index" asp-route-bookId="@bookId" class="btn btn-outline-secondary slib-icon-btn"
+                           aria-label="Xóa bộ lọc" title="Xóa bộ lọc">
                             <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
-                        </button>
+                        </a>
                     </div>
                 </form>
 
-                <a asp-action="CreateBookCopy" asp-route-bookId="1" class="btn btn-primary flex-shrink-0">
-                    <i class="bi bi-plus-lg" aria-hidden="true"></i>Thêm bản sao
-                </a>
+                @if (book is null || book.IsActive)
+                {
+                    <a asp-action="CreateBookCopy" asp-route-bookId="@bookId" class="btn btn-primary flex-shrink-0">
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i>Thêm bản sao
+                    </a>
+                }
             </div>
         </div>
 
         <div class="card-body p-0">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 py-2 border-bottom bg-body-tertiary bg-opacity-50">
                 <span class="small text-secondary">
-                    <i class="bi bi-upc-scan me-1" aria-hidden="true"></i>Các bản sao vật lý
+                    <i class="bi bi-upc-scan me-1" aria-hidden="true"></i>
+                    Tìm thấy <strong>@Model.TotalCount</strong> bản sao vật lý
                 </span>
-                <label for="pageSize" class="d-flex align-items-center gap-2 small text-secondary mb-0">
-                    Hiển thị
-                    <select id="pageSize" name="pageSize" class="form-select form-select-sm" style="width: auto;">
-                        <option>10</option>
-                        <option>25</option>
-                        <option>50</option>
-                    </select>
-                    dòng
-                </label>
+                <span class="small text-secondary">
+                    4 thao tác cập nhật:
+                    <i class="bi bi-pencil ms-1"></i> Hành chính ·
+                    <i class="bi bi-geo-alt ms-1"></i> Vị trí ·
+                    <i class="bi bi-clipboard-check ms-1"></i> Tình trạng ·
+                    <i class="bi bi-arrow-repeat ms-1"></i> Trạng thái
+                </span>
             </div>
 
             <div class="table-responsive">
@@ -112,91 +207,280 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr>
-                            <td class="fw-semibold text-dark tabular-nums">SLIB-000001</td>
-                            <td>Tầng 1 · Phòng A · Kệ 01</td>
-                            <td class="tabular-nums">—</td>
-                            <td class="tabular-nums">—</td>
-                            <td>Tốt</td>
-                            <td>
-                                <span class="badge bg-success-subtle">
-                                    <span class="slib-status-dot" aria-hidden="true"></span>Có sẵn
-                                </span>
-                            </td>
-                            <td class="text-secondary">—</td>
-                            <td class="text-end">
-                                <a asp-action="EditBookCopy" asp-route-id="1"
-                                   class="btn btn-sm btn-outline-secondary slib-icon-btn"
-                                   aria-label="Cập nhật bản sao SLIB-000001" title="Cập nhật bản sao">
-                                    <i class="bi bi-pencil" aria-hidden="true"></i>
-                                </a>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="fw-semibold text-dark tabular-nums">SLIB-000002</td>
-                            <td>Tầng 1 · Phòng A · Kệ 01</td>
-                            <td class="tabular-nums">—</td>
-                            <td class="tabular-nums">—</td>
-                            <td>Mới</td>
-                            <td>
-                                <span class="badge bg-primary-subtle">
-                                    <span class="slib-status-dot" aria-hidden="true"></span>Đang mượn
-                                </span>
-                            </td>
-                            <td class="text-secondary">—</td>
-                            <td class="text-end">
-                                <a asp-action="EditBookCopy" asp-route-id="2"
-                                   class="btn btn-sm btn-outline-secondary slib-icon-btn"
-                                   aria-label="Cập nhật bản sao SLIB-000002" title="Cập nhật bản sao">
-                                    <i class="bi bi-pencil" aria-hidden="true"></i>
-                                </a>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="fw-semibold text-dark tabular-nums">SLIB-000003</td>
-                            <td class="text-secondary">Chưa xếp vị trí</td>
-                            <td class="tabular-nums">—</td>
-                            <td class="tabular-nums">—</td>
-                            <td>Khá</td>
-                            <td>
-                                <span class="badge bg-secondary-subtle">
-                                    <span class="slib-status-dot" aria-hidden="true"></span>Ngừng lưu thông
-                                </span>
-                            </td>
-                            <td class="text-secondary">—</td>
-                            <td class="text-end">
-                                <a asp-action="EditBookCopy" asp-route-id="3"
-                                   class="btn btn-sm btn-outline-secondary slib-icon-btn"
-                                   aria-label="Cập nhật bản sao SLIB-000003" title="Cập nhật bản sao">
-                                    <i class="bi bi-pencil" aria-hidden="true"></i>
-                                </a>
-                            </td>
-                        </tr>
+                        @if (Model.Items.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="8" class="p-0">
+                                    <div class="slib-empty-state">
+                                        <span class="slib-empty-icon" aria-hidden="true"><i class="bi bi-upc-scan"></i></span>
+                                        <h4>Chưa có bản sao phù hợp</h4>
+                                        <p>Hãy bấm "Thêm bản sao" để nhập mã vạch cho từng cuốn sách vật lý.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                        @foreach (var copy in Model.Items)
+                        {
+                            var isOnLoan = copy.CopyStatus == DatabaseConstant.BOOKCOPIES_COPYSTATUS_ONLOAN;
+                            var canRelocate = copy.CopyStatus is not (DatabaseConstant.BOOKCOPIES_COPYSTATUS_LOST or DatabaseConstant.BOOKCOPIES_COPYSTATUS_WITHDRAWN);
+                            <tr>
+                                <td class="fw-semibold text-dark tabular-nums">@copy.Barcode</td>
+                                <td class="@(copy.LocationId is null ? "text-secondary" : "")">@copy.LocationDisplay</td>
+                                <td class="tabular-nums text-nowrap">@(copy.AcquisitionDate?.ToString("dd/MM/yyyy") ?? "—")</td>
+                                <td class="tabular-nums text-nowrap">
+                                    @(copy.AcquisitionPrice.HasValue ? $"{copy.AcquisitionPrice.Value:N0} ₫" : "—")
+                                </td>
+                                <td>@ConditionLabel(copy.CopyCondition)</td>
+                                <td>
+                                    <span class="badge @StatusBadgeClass(copy.CopyStatus)">
+                                        <span class="slib-status-dot" aria-hidden="true"></span>@StatusLabel(copy.CopyStatus)
+                                    </span>
+                                </td>
+                                <td class="text-secondary">@(string.IsNullOrWhiteSpace(copy.Notes) ? "—" : copy.Notes)</td>
+                                <td class="text-end text-nowrap">
+                                    <div class="d-inline-flex gap-1">
+                                        @* Loại Update 1: Thông tin hành chính / nhập kho *@
+                                        <a asp-action="EditBookCopy" asp-route-id="@copy.BookCopyId"
+                                           class="btn btn-sm btn-outline-secondary slib-icon-btn"
+                                           aria-label="Sửa thông tin hành chính @copy.Barcode" title="1. Sửa thông tin hành chính">
+                                            <i class="bi bi-pencil" aria-hidden="true"></i>
+                                        </a>
+
+                                        @* Loại Update 2: Chuyển vị trí kệ *@
+                                        <button type="button" class="btn btn-sm btn-outline-primary slib-icon-btn"
+                                                data-bs-toggle="modal" data-bs-target="#locationModal-@copy.BookCopyId"
+                                                disabled="@(!canRelocate)"
+                                                aria-label="Chuyển vị trí kệ @copy.Barcode"
+                                                title="@(canRelocate ? "2. Chuyển vị trí kệ" : "Không thể xếp kệ khi bản sao đã mất/ngừng lưu thông")">
+                                            <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                                        </button>
+
+                                        @* Loại Update 3: Đánh giá tình trạng vật lý *@
+                                        <button type="button" class="btn btn-sm btn-outline-warning slib-icon-btn"
+                                                data-bs-toggle="modal" data-bs-target="#conditionModal-@copy.BookCopyId"
+                                                aria-label="Cập nhật tình trạng vật lý @copy.Barcode"
+                                                title="3. Cập nhật tình trạng vật lý">
+                                            <i class="bi bi-clipboard-check" aria-hidden="true"></i>
+                                        </button>
+
+                                        @* Loại Update 4: Thay đổi trạng thái lưu thông có kiểm soát *@
+                                        <button type="button" class="btn btn-sm btn-outline-secondary slib-icon-btn"
+                                                data-bs-toggle="modal" data-bs-target="#statusModal-@copy.BookCopyId"
+                                                disabled="@isOnLoan"
+                                                aria-label="Đổi trạng thái lưu thông @copy.Barcode"
+                                                title="@(isOnLoan ? "Bản sao đang được mượn — xử lý qua chức năng Trả sách" : "4. Đổi trạng thái lưu thông")">
+                                            <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                                        </button>
+
+                                        @if (!isOnLoan)
+                                        {
+                                            <form asp-action="DeleteBookCopy" method="post" class="d-inline"
+                                                  onsubmit="return confirm('Xóa bản sao @copy.Barcode? (Chỉ xóa được nếu chưa từng có lịch sử mượn)');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@copy.BookCopyId" />
+                                                <input type="hidden" name="bookId" value="@bookId" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger slib-icon-btn"
+                                                        aria-label="Xóa bản sao @copy.Barcode" title="Xóa bản sao">
+                                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
                     </tbody>
                 </table>
             </div>
         </div>
 
-        <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <small class="text-secondary">Hiển thị 3 bản sao mẫu</small>
-            <nav aria-label="Phân trang bản sao">
-                <ul class="pagination pagination-sm mb-0">
-                    <li class="page-item disabled">
-                        <button type="button" class="page-link" aria-label="Trang trước" disabled>
-                            <i class="bi bi-chevron-left" aria-hidden="true"></i>
-                        </button>
-                    </li>
-                    <li class="page-item active" aria-current="page">
-                        <button type="button" class="page-link">1</button>
-                    </li>
-                    <li class="page-item"><button type="button" class="page-link">2</button></li>
-                    <li class="page-item">
-                        <button type="button" class="page-link" aria-label="Trang sau">
-                            <i class="bi bi-chevron-right" aria-hidden="true"></i>
-                        </button>
-                    </li>
-                </ul>
-            </nav>
-        </div>
+        @if (Model.TotalPages > 1)
+        {
+            <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <small class="text-secondary">
+                    Trang <strong>@Model.Page</strong> / @Model.TotalPages (tổng @Model.TotalCount bản sao)
+                </small>
+                <nav aria-label="Phân trang bản sao">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                            @if (Model.Page <= 1)
+                            {
+                                <span class="page-link"><i class="bi bi-chevron-left" aria-hidden="true"></i></span>
+                            }
+                            else
+                            {
+                                <a class="page-link" asp-action="Index"
+                                   asp-route-bookId="@bookId"
+                                   asp-route-barcode="@ViewBag.Barcode"
+                                   asp-route-locationId="@ViewBag.LocationId"
+                                   asp-route-status="@ViewBag.Status"
+                                   asp-route-page="@(Model.Page - 1)"
+                                   asp-route-pageSize="@Model.PageSize">
+                                    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                                </a>
+                            }
+                        </li>
+                        <li class="page-item active" aria-current="page">
+                            <span class="page-link">@Model.Page / @Model.TotalPages</span>
+                        </li>
+                        <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                            @if (Model.Page >= Model.TotalPages)
+                            {
+                                <span class="page-link"><i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+                            }
+                            else
+                            {
+                                <a class="page-link" asp-action="Index"
+                                   asp-route-bookId="@bookId"
+                                   asp-route-barcode="@ViewBag.Barcode"
+                                   asp-route-locationId="@ViewBag.LocationId"
+                                   asp-route-status="@ViewBag.Status"
+                                   asp-route-page="@(Model.Page + 1)"
+                                   asp-route-pageSize="@Model.PageSize">
+                                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                                </a>
+                            }
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        }
     </section>
 </div>
+
+@* Modals cho Loại Update 2 (Vị trí), Loại Update 3 (Tình trạng vật lý), Loại Update 4 (Trạng thái lưu thông) *@
+@foreach (var copy in Model.Items)
+{
+    var isOnLoan = copy.CopyStatus == DatabaseConstant.BOOKCOPIES_COPYSTATUS_ONLOAN;
+    var canRelocate = copy.CopyStatus is not (DatabaseConstant.BOOKCOPIES_COPYSTATUS_LOST or DatabaseConstant.BOOKCOPIES_COPYSTATUS_WITHDRAWN);
+
+    if (canRelocate)
+    {
+        <div class="modal fade" id="locationModal-@copy.BookCopyId" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <form asp-action="UpdateLocation" method="post" class="modal-content">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@copy.BookCopyId" />
+                    <input type="hidden" name="bookId" value="@bookId" />
+                    <div class="modal-header">
+                        <h3 class="modal-title h6 fw-bold">
+                            <i class="bi bi-geo-alt text-primary me-2" aria-hidden="true"></i>Chuyển vị trí kệ — @copy.Barcode
+                        </h3>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="small text-secondary mb-3">Vị trí hiện tại: <strong>@copy.LocationDisplay</strong></p>
+                        <label for="loc-@copy.BookCopyId" class="form-label">Vị trí lưu trữ mới</label>
+                        <select id="loc-@copy.BookCopyId" name="locationId" class="form-select">
+                            <option value="">Chưa xếp vị trí</option>
+                            @if (ViewBag.ActiveLocations is SelectList locList)
+                            {
+                                foreach (SelectListItem item in locList)
+                                {
+                                    var isSelected = copy.LocationId?.ToString() == item.Value;
+                                    <option value="@item.Value" selected="@isSelected">@item.Text</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg" aria-hidden="true"></i>Lưu vị trí
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+
+    <div class="modal fade" id="conditionModal-@copy.BookCopyId" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form asp-action="UpdateCondition" method="post" class="modal-content">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@copy.BookCopyId" />
+                <input type="hidden" name="bookId" value="@bookId" />
+                <div class="modal-header">
+                    <h3 class="modal-title h6 fw-bold">
+                        <i class="bi bi-clipboard-check text-warning me-2" aria-hidden="true"></i>Đánh giá tình trạng vật lý — @copy.Barcode
+                    </h3>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="cond-@copy.BookCopyId" class="form-label">Tình trạng vật lý mới</label>
+                        <select id="cond-@copy.BookCopyId" name="copyCondition" class="form-select" required>
+                            @foreach (var c in new[]
+                            {
+                                (DatabaseConstant.BOOKCOPIES_COPYCONDITION_NEW, "Mới (New)"),
+                                (DatabaseConstant.BOOKCOPIES_COPYCONDITION_GOOD, "Tốt (Good)"),
+                                (DatabaseConstant.BOOKCOPIES_COPYCONDITION_FAIR, "Khá (Fair)"),
+                                (DatabaseConstant.BOOKCOPIES_COPYCONDITION_DAMAGED, "Hư hỏng (Damaged)")
+                            })
+                            {
+                                <option value="@c.Item1" selected="@(copy.CopyCondition == c.Item1)">@c.Item2</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-0">
+                        <label for="cond-note-@copy.BookCopyId" class="form-label">Ghi chú kiểm kê / bảo trì</label>
+                        <textarea id="cond-note-@copy.BookCopyId" name="notes" class="form-control" rows="2"
+                                  maxlength="500" placeholder="Ví dụ: Rách bìa sau, cần đóng lại gáy...">@copy.Notes</textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg" aria-hidden="true"></i>Cập nhật tình trạng
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    if (!isOnLoan)
+    {
+        var nextOptions = AllowedNextStatuses(copy.CopyStatus);
+        <div class="modal fade" id="statusModal-@copy.BookCopyId" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <form asp-action="UpdateStatus" method="post" class="modal-content">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@copy.BookCopyId" />
+                    <input type="hidden" name="bookId" value="@bookId" />
+                    <div class="modal-header">
+                        <h3 class="modal-title h6 fw-bold">
+                            <i class="bi bi-arrow-repeat text-primary me-2" aria-hidden="true"></i>Đổi trạng thái lưu thông — @copy.Barcode
+                        </h3>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-light border small mb-3">
+                            <strong>Trạng thái hiện tại:</strong> @StatusLabel(copy.CopyStatus).
+                            Trạng thái <em>Đang mượn (OnLoan)</em> chỉ được cập nhật tự động qua nghiệp vụ Mượn / Trả sách.
+                        </div>
+                        <div class="mb-3">
+                            <label for="st-@copy.BookCopyId" class="form-label">Chuyển sang trạng thái</label>
+                            <select id="st-@copy.BookCopyId" name="newStatus" class="form-select" required>
+                                @foreach (var opt in nextOptions)
+                                {
+                                    <option value="@opt.Value">@opt.Label</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="mb-0">
+                            <label for="st-note-@copy.BookCopyId" class="form-label">Lý do / Ghi chú</label>
+                            <textarea id="st-note-@copy.BookCopyId" name="notes" class="form-control" rows="2"
+                                      maxlength="500" placeholder="Ghi rõ lý do thanh lý, báo mất hoặc khôi phục...">@copy.Notes</textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg" aria-hidden="true"></i>Xác nhận chuyển trạng thái
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+}
