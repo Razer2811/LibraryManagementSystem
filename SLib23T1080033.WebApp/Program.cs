@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using SLib23T1080033.BusinessLayer;
 using SLib23T1080033.DataLayer.Interfaces;
 using SLib23T1080033.DataLayer.SQLServer;
