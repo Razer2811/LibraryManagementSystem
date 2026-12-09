@@ -139,7 +139,7 @@
                                         <form asp-action="SetWorking" method="post" class="d-inline">
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="id" value="@employee.EmployeeId" />
-                                            <input type="hidden" name="working" value="@(!employee.IsWorking)" />
+                                            <input type="hidden" name="working" value="@(employee.IsWorking ? "false" : "true")" />
                                             <button type="submit" class="btn btn-sm btn-outline-warning slib-icon-btn"
                                                     title="@(employee.IsWorking ? "Ngừng làm việc" : "Khôi phục làm việc")"
                                                     aria-label="@(employee.IsWorking ? "Ngừng làm việc" : "Khôi phục làm việc") của @fullName">
@@ -162,35 +162,54 @@
 
         @if (Model.TotalPages > 1)
         {
-            <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="card-footer slib-pagination-footer">
                 <small class="text-secondary">Trang <strong>@Model.Page</strong> / @Model.TotalPages</small>
                 <nav aria-label="Phân trang nhân viên">
                     <ul class="pagination pagination-sm mb-0">
                         <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
                             @if (Model.Page <= 1)
                             {
-                                <span class="page-link">Trước</span>
+                                <span class="page-link"><i class="bi bi-chevron-left" aria-hidden="true"></i></span>
                             }
                             else
                             {
-                                <a class="page-link" asp-action="Index" asp-route-name="@ViewBag.Name"
+                                <a class="page-link" asp-action="Index"
+                                   asp-route-name="@ViewBag.Name"
                                    asp-route-isWorking="@ViewBag.IsWorking"
-                                   asp-route-page="@(Model.Page - 1)" asp-route-pageSize="@Model.PageSize">Trước</a>
+                                   asp-route-page="@(Model.Page - 1)"
+                                   asp-route-pageSize="@Model.PageSize"
+                                   aria-label="Trang trước">
+                                    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                                </a>
                             }
                         </li>
-                        <li class="page-item active" aria-current="page">
-                            <span class="page-link">@Model.Page / @Model.TotalPages</span>
-                        </li>
+
+                        @for (var p = Math.Max(1, Model.Page - 2); p <= Math.Min(Model.TotalPages, Model.Page + 2); p++)
+                        {
+                            <li class="page-item @(p == Model.Page ? "active" : "")" aria-current="@(p == Model.Page ? "page" : null)">
+                                <a class="page-link" asp-action="Index"
+                                   asp-route-name="@ViewBag.Name"
+                                   asp-route-isWorking="@ViewBag.IsWorking"
+                                   asp-route-page="@p"
+                                   asp-route-pageSize="@Model.PageSize">@p</a>
+                            </li>
+                        }
+
                         <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
                             @if (Model.Page >= Model.TotalPages)
                             {
-                                <span class="page-link">Sau</span>
+                                <span class="page-link"><i class="bi bi-chevron-right" aria-hidden="true"></i></span>
                             }
                             else
                             {
-                                <a class="page-link" asp-action="Index" asp-route-name="@ViewBag.Name"
+                                <a class="page-link" asp-action="Index"
+                                   asp-route-name="@ViewBag.Name"
                                    asp-route-isWorking="@ViewBag.IsWorking"
-                                   asp-route-page="@(Model.Page + 1)" asp-route-pageSize="@Model.PageSize">Sau</a>
+                                   asp-route-page="@(Model.Page + 1)"
+                                   asp-route-pageSize="@Model.PageSize"
+                                   aria-label="Trang sau">
+                                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                                </a>
                             }
                         </li>
                     </ul>

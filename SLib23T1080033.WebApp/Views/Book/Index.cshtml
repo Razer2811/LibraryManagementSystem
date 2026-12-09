@@ -100,13 +100,13 @@
                     <thead>
                         <tr>
                             <th scope="col">Đầu sách</th>
-                            <th scope="col">Nhà xuất bản</th>
-                            <th scope="col">Ngôn ngữ</th>
-                            <th scope="col">Năm / Trang</th>
                             <th scope="col">Tác giả</th>
                             <th scope="col">Phân loại</th>
                             <th scope="col">Bản sao</th>
-                            <th scope="col">Trạng thái</th>
+                            @if (includeInactive)
+                            {
+                                <th scope="col">Trạng thái</th>
+                            }
                             <th scope="col" class="text-end">Thao tác</th>
                         </tr>
                     </thead>
@@ -114,7 +114,7 @@
                         @if (Model.Items.Count == 0)
                         {
                             <tr>
-                                <td colspan="9" class="p-0">
+                                <td colspan="@(includeInactive ? 6 : 5)" class="p-0">
                                     <div class="slib-empty-state">
                                         <span class="slib-empty-icon" aria-hidden="true"><i class="bi bi-book"></i></span>
                                         <h4>Không tìm thấy đầu sách phù hợp</h4>
@@ -125,57 +125,64 @@
                         }
                         @foreach (var book in Model.Items)
                         {
+                            var metaParts = new List<string>(3);
+                            if (!string.IsNullOrWhiteSpace(book.ISBN)) metaParts.Add($"ISBN: {book.ISBN}");
+                            if (!string.IsNullOrWhiteSpace(book.PublisherName)) metaParts.Add(book.PublisherName);
+                            if (book.PublicationYear.HasValue) metaParts.Add(book.PublicationYear.Value.ToString());
+
+                            var titleTooltip = !string.IsNullOrWhiteSpace(book.Subtitle)
+                                ? $"{book.Title} — {book.Subtitle}"
+                                : book.Title;
+                            var copyBadgeClass = book.TotalCopies == 0
+                                ? "bg-secondary-subtle"
+                                : book.AvailableCopies > 0
+                                    ? "bg-success-subtle"
+                                    : "bg-warning-subtle";
+
                             <tr>
                                 <td>
-                                    <div class="fw-semibold text-dark">@book.Title</div>
-                                    @if (!string.IsNullOrWhiteSpace(book.Subtitle))
+                                    <div class="fw-semibold text-dark slib-clamp-2" title="@titleTooltip">@book.Title</div>
+                                    @if (metaParts.Count > 0)
                                     {
-                                        <div class="small text-secondary">@book.Subtitle</div>
+                                        <div class="slib-book-meta tabular-nums">@string.Join(" · ", metaParts)</div>
                                     }
-                                    <div class="slib-book-meta">
-                                        <span class="tabular-nums"><i class="bi bi-hash" aria-hidden="true"></i>@book.BookId</span>
-                                        <span class="tabular-nums">ISBN: @(string.IsNullOrWhiteSpace(book.ISBN) ? "—" : book.ISBN)</span>
-                                        @if (!string.IsNullOrWhiteSpace(book.Edition))
-                                        {
-                                            <span>Ấn bản: @book.Edition</span>
-                                        }
+                                </td>
+                                <td class="slib-book-col-text">
+                                    <div class="slib-clamp-2" title="@book.AuthorsText">
+                                        @(string.IsNullOrWhiteSpace(book.AuthorsText) ? "—" : book.AuthorsText)
                                     </div>
                                 </td>
-                                <td>@(string.IsNullOrWhiteSpace(book.PublisherName) ? "—" : book.PublisherName)</td>
-                                <td>@(string.IsNullOrWhiteSpace(book.LanguageName) ? "—" : book.LanguageName)</td>
-                                <td class="text-nowrap tabular-nums">
-                                    @(book.PublicationYear?.ToString() ?? "—") / @(book.PageCount?.ToString() ?? "—")
+                                <td class="slib-book-col-text">
+                                    <div class="slib-clamp-2" title="@book.CategoriesText">
+                                        @(string.IsNullOrWhiteSpace(book.CategoriesText) ? "—" : book.CategoriesText)
+                                    </div>
                                 </td>
-                                <td>@(string.IsNullOrWhiteSpace(book.AuthorsText) ? "—" : book.AuthorsText)</td>
-                                <td>@(string.IsNullOrWhiteSpace(book.CategoriesText) ? "—" : book.CategoriesText)</td>
                                 <td class="text-nowrap">
                                     <a asp-controller="BookCopy" asp-action="Index" asp-route-bookId="@book.BookId"
-                                       class="text-decoration-none fw-medium tabular-nums"
-                                       title="Quản lý bản sao của đầu sách này">
-                                        <i class="bi bi-upc-scan me-1" aria-hidden="true"></i>@book.AvailableCopies / @book.TotalCopies
+                                       class="badge @copyBadgeClass text-decoration-none tabular-nums"
+                                       title="Quản lý bản sao (@book.AvailableCopies sẵn có / @book.TotalCopies tổng)">
+                                        <i class="bi bi-upc-scan" aria-hidden="true"></i>@book.AvailableCopies / @book.TotalCopies
                                     </a>
                                 </td>
-                                <td>
-                                    @if (book.IsActive)
-                                    {
-                                        <span class="badge bg-success-subtle">
-                                            <span class="slib-status-dot" aria-hidden="true"></span>Đang hoạt động
-                                        </span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-secondary-subtle">
-                                            <span class="slib-status-dot" aria-hidden="true"></span>Ngừng hoạt động
-                                        </span>
-                                    }
-                                </td>
+                                @if (includeInactive)
+                                {
+                                    <td class="text-nowrap">
+                                        @if (book.IsActive)
+                                        {
+                                            <span class="badge bg-success-subtle">
+                                                <span class="slib-status-dot" aria-hidden="true"></span>Hoạt động
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary-subtle">
+                                                <span class="slib-status-dot" aria-hidden="true"></span>Ngừng
+                                            </span>
+                                        }
+                                    </td>
+                                }
                                 <td class="text-end text-nowrap">
                                     <div class="d-inline-flex gap-1">
-                                        <a asp-controller="BookCopy" asp-action="Index" asp-route-bookId="@book.BookId"
-                                           class="btn btn-sm btn-outline-primary slib-icon-btn"
-                                           aria-label="Quản lý bản sao @book.Title" title="Quản lý bản sao">
-                                            <i class="bi bi-upc-scan" aria-hidden="true"></i>
-                                        </a>
                                         <a asp-action="EditBook" asp-route-id="@book.BookId"
                                            class="btn btn-sm btn-outline-secondary slib-icon-btn"
                                            aria-label="Cập nhật @book.Title" title="Cập nhật đầu sách">
@@ -210,9 +217,9 @@
 
         @if (Model.TotalPages > 1)
         {
-            <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="card-footer slib-pagination-footer">
                 <small class="text-secondary">
-                    Hiển thị trang <strong>@Model.Page</strong> / @Model.TotalPages (tổng @Model.TotalCount đầu sách)
+                    Trang <strong>@Model.Page</strong> / @Model.TotalPages
                 </small>
                 <nav aria-label="Phân trang đầu sách">
                     <ul class="pagination pagination-sm mb-0">
@@ -239,7 +246,7 @@
 
                         @for (var p = Math.Max(1, Model.Page - 2); p <= Math.Min(Model.TotalPages, Model.Page + 2); p++)
                         {
-                            <li class="page-item @(p == Model.Page ? "active" : "")" @(p == Model.Page ? "aria-current=\"page\"" : "")>
+                            <li class="page-item @(p == Model.Page ? "active" : "")" aria-current="@(p == Model.Page ? "page" : null)">
                                 <a class="page-link" asp-action="Index"
                                    asp-route-keyword="@ViewBag.Keyword"
                                    asp-route-categoryId="@ViewBag.CategoryId"

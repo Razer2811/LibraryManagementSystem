@@ -296,9 +296,9 @@
 
         @if (Model.TotalPages > 1)
         {
-            <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="card-footer slib-pagination-footer">
                 <small class="text-secondary">
-                    Trang <strong>@Model.Page</strong> / @Model.TotalPages (tổng @Model.TotalCount bản sao)
+                    Trang <strong>@Model.Page</strong> / @Model.TotalPages
                 </small>
                 <nav aria-label="Phân trang bản sao">
                     <ul class="pagination pagination-sm mb-0">
@@ -315,14 +315,26 @@
                                    asp-route-locationId="@ViewBag.LocationId"
                                    asp-route-status="@ViewBag.Status"
                                    asp-route-page="@(Model.Page - 1)"
-                                   asp-route-pageSize="@Model.PageSize">
+                                   asp-route-pageSize="@Model.PageSize"
+                                   aria-label="Trang trước">
                                     <i class="bi bi-chevron-left" aria-hidden="true"></i>
                                 </a>
                             }
                         </li>
-                        <li class="page-item active" aria-current="page">
-                            <span class="page-link">@Model.Page / @Model.TotalPages</span>
-                        </li>
+
+                        @for (var p = Math.Max(1, Model.Page - 2); p <= Math.Min(Model.TotalPages, Model.Page + 2); p++)
+                        {
+                            <li class="page-item @(p == Model.Page ? "active" : "")" aria-current="@(p == Model.Page ? "page" : null)">
+                                <a class="page-link" asp-action="Index"
+                                   asp-route-bookId="@bookId"
+                                   asp-route-barcode="@ViewBag.Barcode"
+                                   asp-route-locationId="@ViewBag.LocationId"
+                                   asp-route-status="@ViewBag.Status"
+                                   asp-route-page="@p"
+                                   asp-route-pageSize="@Model.PageSize">@p</a>
+                            </li>
+                        }
+
                         <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
                             @if (Model.Page >= Model.TotalPages)
                             {
@@ -336,7 +348,8 @@
                                    asp-route-locationId="@ViewBag.LocationId"
                                    asp-route-status="@ViewBag.Status"
                                    asp-route-page="@(Model.Page + 1)"
-                                   asp-route-pageSize="@Model.PageSize">
+                                   asp-route-pageSize="@Model.PageSize"
+                                   aria-label="Trang sau">
                                     <i class="bi bi-chevron-right" aria-hidden="true"></i>
                                 </a>
                             }
