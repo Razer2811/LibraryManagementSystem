@@ -20,4 +20,6 @@ public class CreateBookViewModel
 
     [Range(1, int.MaxValue, ErrorMessage = "Số trang phải lớn hơn 0.")]
     public int? PageCount { get; set; }
+
+    public IFormFile? CoverImageFile { get; set; }
 }

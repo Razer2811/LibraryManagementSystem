@@ -92,6 +92,8 @@ public class BookService
         ArgumentNullException.ThrowIfNull(book);
 
         ValidateBasicFields(book);
+        if (book.CoverImagePath?.Trim().Length > 500)
+            throw new ArgumentException("Đường dẫn ảnh bìa không được vượt quá 500 ký tự.");
         await ValidatePublisherAsync(book.PublisherId);
         await ValidateLanguageAsync(book.LanguageId);
 
@@ -102,6 +104,7 @@ public class BookService
             LanguageId = book.LanguageId,
             PublicationYear = book.PublicationYear,
             PageCount = book.PageCount,
+            CoverImagePath = NormalizeOptional(book.CoverImagePath),
             IsActive = true,
             CreatedAt = DateTime.Now,
             UpdatedAt = null

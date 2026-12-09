@@ -1,0 +1,265 @@
+@model IReadOnlyList<SLib23T1080033.Models.DTOs.BookCopyDTO>
+@using SLib23T1080033.Models.DTOs
+@using SLib23T1080033.WebApp.Application
+
+@{
+    Layout = null;
+    var book = ViewBag.Book as BookDTO;
+    var singleCopyMode = ViewBag.SingleCopyMode is true;
+    var bookTitle = book?.Title ?? "Đầu sách";
+    var bookId = book?.BookId ?? 0;
+}
+
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>In mã vạch — @bookTitle</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/lib/adminlte/css/adminlte.css" />
+    <style>
+        body {
+            background: #f1f5f9;
+            color: #0f172a;
+            font-family: "Inter", system-ui, -apple-system, sans-serif;
+            margin: 0;
+        }
+
+        .print-toolbar {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 0.75rem 1.25rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .print-sheet {
+            max-width: 210mm;
+            margin: 1.5rem auto;
+            padding: 12mm;
+            background: #ffffff;
+            border-radius: 0.5rem;
+            box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
+        }
+
+        .barcode-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .barcode-label {
+            border: 1px dashed #cbd5e1;
+            border-radius: 6px;
+            padding: 8px 10px;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            break-inside: avoid;
+            page-break-inside: avoid;
+            position: relative;
+        }
+
+        .barcode-label.is-excluded {
+            opacity: 0.38;
+            background: #f8fafc;
+        }
+
+        .barcode-check {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+        }
+
+        .barcode-org {
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #475569;
+            margin-bottom: 2px;
+        }
+
+        .barcode-book-title {
+            font-size: 11px;
+            font-weight: 600;
+            color: #0f172a;
+            line-height: 1.25;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            margin-bottom: 5px;
+        }
+
+        .slib-barcode-svg {
+            width: 100%;
+            max-width: 190px;
+            height: 44px;
+            display: block;
+        }
+
+        .barcode-code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            margin-top: 4px;
+            color: #000000;
+        }
+
+        .barcode-loc {
+            font-size: 10px;
+            color: #64748b;
+            margin-top: 2px;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        @@media (max-width: 767.98px) {
+            .barcode-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @@media print {
+            @@page {
+                size: A4 portrait;
+                margin: 10mm;
+            }
+
+            body {
+                background: #ffffff;
+            }
+
+            .no-print,
+            .barcode-label.is-excluded {
+                display: none !important;
+            }
+
+            .print-sheet {
+                max-width: none;
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+                border-radius: 0;
+            }
+
+            .barcode-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 6mm;
+            }
+
+            .barcode-label {
+                border: 0.5pt dashed #94a3b8;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="print-toolbar no-print">
+        <div>
+            <div class="fw-bold">@bookTitle</div>
+            <div class="small text-secondary">
+                @(singleCopyMode ? "In tem mã vạch cho 1 bản sao" : $"Tất cả bản sao của đầu sách ({Model.Count} tem)")
+                · Đã chọn in: <strong id="selectedCount">@Model.Count</strong> / @Model.Count
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            @if (Model.Count > 1)
+            {
+                <button type="button" id="toggleAllBtn" class="btn btn-sm btn-outline-secondary">
+                    Bỏ chọn tất cả
+                </button>
+            }
+            <a asp-controller="Book" asp-action="Details" asp-route-id="@bookId" asp-fragment="book-copies"
+               class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Quay lại
+            </a>
+            <button type="button" id="printBtn" class="btn btn-sm btn-primary" disabled="@(Model.Count == 0)">
+                <i class="bi bi-printer me-1" aria-hidden="true"></i>In mã vạch
+            </button>
+        </div>
+    </header>
+
+    <main class="print-sheet">
+        @if (Model.Count == 0)
+        {
+            <div class="text-center py-5 text-secondary">
+                <i class="bi bi-upc-scan fs-1 d-block mb-2" aria-hidden="true"></i>
+                <p class="mb-0">Đầu sách này chưa có bản sao nào để in mã vạch.</p>
+            </div>
+        }
+        else
+        {
+            <div class="barcode-grid">
+                @foreach (var copy in Model)
+                {
+                    <article class="barcode-label" data-copy-label>
+                        @if (Model.Count > 1)
+                        {
+                            <input type="checkbox" class="form-check-input barcode-check no-print"
+                                   checked aria-label="Chọn in mã vạch @copy.Barcode" />
+                        }
+                        <div class="barcode-org">SLib · Thư viện</div>
+                        <div class="barcode-book-title" title="@bookTitle">@bookTitle</div>
+                        @Html.Raw(Code128SvgGenerator.RenderSvg(copy.Barcode))
+                        <div class="barcode-code">@copy.Barcode</div>
+                        <div class="barcode-loc" title="@copy.LocationDisplay">@copy.LocationDisplay</div>
+                    </article>
+                }
+            </div>
+        }
+    </main>
+
+    <script>
+        (() => {
+            const checkboxes = Array.from(document.querySelectorAll(".barcode-check"));
+            const selectedCountEl = document.getElementById("selectedCount");
+            const toggleAllBtn = document.getElementById("toggleAllBtn");
+            const printBtn = document.getElementById("printBtn");
+
+            const syncState = () => {
+                if (checkboxes.length === 0) return;
+                let selected = 0;
+                checkboxes.forEach((cb) => {
+                    const card = cb.closest("[data-copy-label]");
+                    card.classList.toggle("is-excluded", !cb.checked);
+                    if (cb.checked) selected++;
+                });
+                selectedCountEl.textContent = String(selected);
+                if (printBtn) printBtn.disabled = selected === 0;
+                if (toggleAllBtn) {
+                    toggleAllBtn.textContent = selected === checkboxes.length ? "Bỏ chọn tất cả" : "Chọn tất cả";
+                }
+            };
+
+            checkboxes.forEach((cb) => cb.addEventListener("change", syncState));
+
+            if (toggleAllBtn) {
+                toggleAllBtn.addEventListener("click", () => {
+                    const allChecked = checkboxes.every((cb) => cb.checked);
+                    checkboxes.forEach((cb) => { cb.checked = !allChecked; });
+                    syncState();
+                });
+            }
+
+            if (printBtn) {
+                printBtn.addEventListener("click", () => window.print());
+            }
+        })();
+    </script>
+</body>
+</html>

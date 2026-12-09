@@ -38,6 +38,8 @@ public class EditBookViewModel
     [StringLength(500, ErrorMessage = "Đường dẫn ảnh bìa không được vượt quá 500 ký tự.")]
     public string? CoverImagePath { get; set; }
 
+    public IFormFile? CoverImageFile { get; set; }
+
     public bool IsActive { get; set; }
 
     public List<int> AssignedAuthorIds { get; set; } = [];

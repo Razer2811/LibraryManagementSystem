@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "Thêm đầu sách";
     ViewBag.Description = "Nhập thông tin cơ bản để tạo một đầu sách mới trong kho thư viện.";
+    var defaultCover = Url.Content("~/uploads/books/hoangtube.jfif");
 }
 
 <div class="container-fluid">
@@ -16,7 +17,7 @@
 
     <div class="row justify-content-center">
         <div class="col-xl-8 col-lg-10">
-            <form asp-action="CreateBook" method="post">
+            <form asp-action="CreateBook" method="post" enctype="multipart/form-data">
                 @Html.AntiForgeryToken()
                 <section class="card" aria-labelledby="book-basic-info-title">
                     <div class="card-header">
@@ -62,7 +63,7 @@
                             </div>
                         </div>
 
-                        <div class="row mb-0">
+                        <div class="row mb-3">
                             <div class="col-md-6 mb-3 mb-md-0">
                                 <label asp-for="PublicationYear" class="form-label">Năm xuất bản</label>
                                 <input asp-for="PublicationYear" type="number" class="form-control"
@@ -74,6 +75,23 @@
                                 <input asp-for="PageCount" type="number" class="form-control"
                                        min="1" placeholder="Ví dụ: 240" />
                                 <span asp-validation-for="PageCount" class="text-danger small d-block mt-1"></span>
+                            </div>
+                        </div>
+
+                        <div class="mb-0">
+                            <label asp-for="CoverImageFile" class="form-label">Ảnh bìa sách</label>
+                            <div class="d-flex align-items-center gap-3">
+                                <img id="coverPreview" src="@defaultCover" alt="Xem trước ảnh bìa"
+                                     width="56" height="80"
+                                     class="rounded border object-fit-cover flex-shrink-0" />
+                                <div class="flex-grow-1">
+                                    <input asp-for="CoverImageFile" id="coverImageInput" type="file"
+                                           accept=".jpg,.jpeg,.png,.webp,.jfif,.gif" class="form-control" />
+                                    <small class="form-text text-secondary">
+                                        Chọn ảnh JPG, PNG, WEBP, JFIF hoặc GIF (tối đa 5 MB). Để trống để dùng ảnh mặc định.
+                                    </small>
+                                    <span asp-validation-for="CoverImageFile" class="text-danger small d-block mt-1"></span>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -99,4 +117,15 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const input = document.getElementById("coverImageInput");
+            const preview = document.getElementById("coverPreview");
+            const fallback = "@defaultCover";
+            input?.addEventListener("change", () => {
+                const file = input.files?.[0];
+                preview.src = file ? URL.createObjectURL(file) : fallback;
+            });
+        })();
+    </script>
 }

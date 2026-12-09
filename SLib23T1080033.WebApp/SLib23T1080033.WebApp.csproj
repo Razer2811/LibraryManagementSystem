@@ -13,4 +13,9 @@
     <ProjectReference Include="..\SLib23T1080033.Models\SLib23T1080033.Models.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="wwwroot\uploads\books\" />
+    <Folder Include="wwwroot\uploads\avatars\" />
+  </ItemGroup>
+
 </Project>

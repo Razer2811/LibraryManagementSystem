@@ -79,7 +79,10 @@
 
                         <div class="mb-3">
                             <label asp-for="Barcode" class="form-label">Mã vạch <span class="text-danger">*</span></label>
-                            <input asp-for="Barcode" class="form-control" maxlength="50" required autofocus />
+                            <input asp-for="Barcode" class="form-control text-uppercase tabular-nums" maxlength="50" required autofocus />
+                            <small class="form-text text-secondary">
+                                Chỉ dùng chữ không dấu (A-Z), số (0-9), dấu <code>-</code> hoặc <code>_</code> (3–50 ký tự, không khoảng trắng).
+                            </small>
                             <span asp-validation-for="Barcode" class="text-danger small d-block mt-1"></span>
                         </div>
 
@@ -117,8 +120,9 @@
                     </div>
 
                     <div class="card-footer d-flex flex-wrap justify-content-between gap-2">
-                        <a asp-action="Index" asp-route-bookId="@Model.BookId" class="btn btn-outline-secondary">
-                            <i class="bi bi-arrow-left" aria-hidden="true"></i>Quay lại bản sao
+                        <a asp-controller="Book" asp-action="Details" asp-route-id="@Model.BookId" asp-fragment="book-copies"
+                           class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left" aria-hidden="true"></i>Quay lại đầu sách
                         </a>
                         <button type="submit" class="btn btn-primary">
                             <i class="bi bi-check-lg" aria-hidden="true"></i>Lưu thay đổi

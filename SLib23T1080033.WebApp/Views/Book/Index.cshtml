@@ -4,6 +4,8 @@
     ViewData["Title"] = "Quản lý đầu sách";
     ViewBag.Description = "Tìm kiếm, lọc và quản lý thông tin đầu sách cùng các bản sao vật lý.";
     var includeInactive = ViewBag.IncludeInactive is true;
+    // shortcut: dùng ảnh demo hoangtube.jfif làm ảnh bìa mặc định, thay bằng ảnh mặc định chuẩn khi hoàn thiện upload ảnh bìa
+    var defaultCover = Url.Content("~/uploads/books/hoangtube.jfif");
 }
 
 <div class="container-fluid">
@@ -92,22 +94,22 @@
                 }
             </div>
 
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+            <div>
+                <table class="table table-hover align-middle mb-0 slib-book-table">
                     <caption class="visually-hidden">
                         Thông tin đầu sách, tác giả, phân loại và số bản sao
                     </caption>
                     <thead>
                         <tr>
                             <th scope="col">Đầu sách</th>
-                            <th scope="col">Tác giả</th>
-                            <th scope="col">Phân loại</th>
-                            <th scope="col">Bản sao</th>
+                            <th scope="col" style="width: 18%;">Tác giả</th>
+                            <th scope="col" style="width: 18%;">Phân loại</th>
+                            <th scope="col" style="width: 6.25rem;">Bản sao</th>
                             @if (includeInactive)
                             {
-                                <th scope="col">Trạng thái</th>
+                                <th scope="col" style="width: 7.5rem;">Trạng thái</th>
                             }
-                            <th scope="col" class="text-end">Thao tác</th>
+                            <th scope="col" class="text-end" style="width: 8.25rem;">Thao tác</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -138,29 +140,45 @@
                                 : book.AvailableCopies > 0
                                     ? "bg-success-subtle"
                                     : "bg-warning-subtle";
+                            var coverSrc = string.IsNullOrWhiteSpace(book.CoverImagePath)
+                                ? defaultCover
+                                : book.CoverImagePath;
 
                             <tr>
                                 <td>
-                                    <div class="fw-semibold text-dark slib-clamp-2" title="@titleTooltip">@book.Title</div>
-                                    @if (metaParts.Count > 0)
-                                    {
-                                        <div class="slib-book-meta tabular-nums">@string.Join(" · ", metaParts)</div>
-                                    }
+                                    <div class="d-flex align-items-center gap-3">
+                                        <a asp-action="Details" asp-route-id="@book.BookId" class="flex-shrink-0">
+                                            <img src="@coverSrc" alt="Ảnh bìa @book.Title"
+                                                 width="38" height="54"
+                                                 class="rounded border object-fit-cover"
+                                                 onerror="this.onerror=null;this.src='@defaultCover';" />
+                                        </a>
+                                        <div class="min-w-0">
+                                            <a asp-action="Details" asp-route-id="@book.BookId"
+                                               class="fw-semibold text-dark text-decoration-none slib-clamp-2"
+                                               title="@titleTooltip">@book.Title</a>
+                                            @if (metaParts.Count > 0)
+                                            {
+                                                var metaText = string.Join(" · ", metaParts);
+                                                <div class="slib-book-meta tabular-nums" title="@metaText">@metaText</div>
+                                            }
+                                        </div>
+                                    </div>
                                 </td>
-                                <td class="slib-book-col-text">
+                                <td>
                                     <div class="slib-clamp-2" title="@book.AuthorsText">
                                         @(string.IsNullOrWhiteSpace(book.AuthorsText) ? "—" : book.AuthorsText)
                                     </div>
                                 </td>
-                                <td class="slib-book-col-text">
+                                <td>
                                     <div class="slib-clamp-2" title="@book.CategoriesText">
                                         @(string.IsNullOrWhiteSpace(book.CategoriesText) ? "—" : book.CategoriesText)
                                     </div>
                                 </td>
                                 <td class="text-nowrap">
-                                    <a asp-controller="BookCopy" asp-action="Index" asp-route-bookId="@book.BookId"
+                                    <a asp-action="Details" asp-route-id="@book.BookId" asp-fragment="book-copies"
                                        class="badge @copyBadgeClass text-decoration-none tabular-nums"
-                                       title="Quản lý bản sao (@book.AvailableCopies sẵn có / @book.TotalCopies tổng)">
+                                       title="Xem chi tiết & quản lý bản sao (@book.AvailableCopies sẵn có / @book.TotalCopies tổng)">
                                         <i class="bi bi-upc-scan" aria-hidden="true"></i>@book.AvailableCopies / @book.TotalCopies
                                     </a>
                                 </td>
@@ -183,6 +201,11 @@
                                 }
                                 <td class="text-end text-nowrap">
                                     <div class="d-inline-flex gap-1">
+                                        <a asp-action="Details" asp-route-id="@book.BookId"
+                                           class="btn btn-sm btn-outline-primary slib-icon-btn"
+                                           aria-label="Xem chi tiết @book.Title" title="Xem chi tiết đầu sách">
+                                            <i class="bi bi-eye" aria-hidden="true"></i>
+                                        </a>
                                         <a asp-action="EditBook" asp-route-id="@book.BookId"
                                            class="btn btn-sm btn-outline-secondary slib-icon-btn"
                                            aria-label="Cập nhật @book.Title" title="Cập nhật đầu sách">

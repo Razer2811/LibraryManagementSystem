@@ -167,12 +167,21 @@
                     </div>
                 </form>
 
-                @if (book is null || book.IsActive)
-                {
-                    <a asp-action="CreateBookCopy" asp-route-bookId="@bookId" class="btn btn-primary flex-shrink-0">
-                        <i class="bi bi-plus-lg" aria-hidden="true"></i>Thêm bản sao
-                    </a>
-                }
+                <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+                    @if (Model.TotalCount > 0)
+                    {
+                        <a asp-action="PrintBarcodes" asp-route-bookId="@bookId" target="_blank"
+                           class="btn btn-outline-secondary">
+                            <i class="bi bi-printer" aria-hidden="true"></i>In tất cả mã vạch
+                        </a>
+                    }
+                    @if (book is null || book.IsActive)
+                    {
+                        <a asp-action="CreateBookCopy" asp-route-bookId="@bookId" class="btn btn-primary">
+                            <i class="bi bi-plus-lg" aria-hidden="true"></i>Thêm bản sao
+                        </a>
+                    }
+                </div>
             </div>
         </div>
 
@@ -239,6 +248,13 @@
                                 <td class="text-secondary">@(string.IsNullOrWhiteSpace(copy.Notes) ? "—" : copy.Notes)</td>
                                 <td class="text-end text-nowrap">
                                     <div class="d-inline-flex gap-1">
+                                        <a asp-action="PrintBarcodes" asp-route-bookId="@bookId" asp-route-copyId="@copy.BookCopyId"
+                                           target="_blank"
+                                           class="btn btn-sm btn-outline-secondary slib-icon-btn"
+                                           aria-label="In mã vạch @copy.Barcode" title="In mã vạch bản sao này">
+                                            <i class="bi bi-printer" aria-hidden="true"></i>
+                                        </a>
+
                                         @* Loại Update 1: Thông tin hành chính / nhập kho *@
                                         <a asp-action="EditBookCopy" asp-route-id="@copy.BookCopyId"
                                            class="btn btn-sm btn-outline-secondary slib-icon-btn"

@@ -15,7 +15,7 @@ public class BookCopyController(
     LocationService locationService) : Controller
 {
     [HttpGet]
-    public async Task<IActionResult> Index(
+    public IActionResult Index(
         int bookId,
         string? barcode,
         int? locationId,
@@ -29,23 +29,43 @@ public class BookCopyController(
             return RedirectToAction("Index", "Book");
         }
 
+        return RedirectToAction("Details", "Book", new { id = bookId, barcode, locationId, status, page, pageSize });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> PrintBarcodes(int bookId, int? copyId = null)
+    {
+        if (bookId <= 0)
+        {
+            TempData["ErrorMessage"] = "Vui lòng chọn đầu sách để in mã vạch.";
+            return RedirectToAction("Index", "Book");
+        }
+
         try
         {
             var book = await bookService.GetAsync(bookId);
-            var copies = await bookCopyService.GetPageAsync(bookId, barcode, locationId, status, page, pageSize);
+            IReadOnlyList<BookCopyDTO> copies;
+
+            if (copyId.HasValue)
+            {
+                var copy = await bookCopyService.GetAsync(copyId.Value);
+                if (copy.BookId != bookId)
+                    return BadRequest();
+                copies = [copy];
+            }
+            else
+            {
+                copies = await bookCopyService.ListByBookAsync(bookId);
+            }
 
             ViewBag.Book = book;
-            ViewBag.Barcode = barcode?.Trim();
-            ViewBag.LocationId = locationId;
-            ViewBag.Status = status;
-            await PopulateLocationsAsync(locationId, onlyActive: false);
-
+            ViewBag.SingleCopyMode = copyId.HasValue;
             return View(copies);
         }
         catch (Exception ex)
         {
             TempData["ErrorMessage"] = ex.Message;
-            return RedirectToAction("Index", "Book");
+            return RedirectToAction("Details", "Book", new { id = bookId });
         }
     }
 
@@ -54,9 +74,8 @@ public class BookCopyController(
     {
         try
         {
-            var book = await bookService.GetAsync(bookId);
-            ViewBag.Book = book;
-            await PopulateLocationsAsync(onlyActive: true);
+            var defaultPrefix = BookCopyService.BuildDefaultBarcodePrefix(bookId);
+            await PopulateCreateContextAsync(bookId, selectedLocationId: null, barcodePrefix: defaultPrefix, quantity: 1);
 
             return View(new BookCopy
             {
@@ -75,35 +94,77 @@ public class BookCopyController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CreateBookCopy(BookCopy model, string saveAction = "saveAndList")
+    public async Task<IActionResult> CreateBookCopy(
+        BookCopy model,
+        string barcodePrefix,
+        int quantity = 1,
+        string saveAction = "saveAndList")
     {
         if (!ModelState.IsValid)
         {
-            ViewBag.Book = await bookService.GetAsync(model.BookId);
-            await PopulateLocationsAsync(model.LocationId, onlyActive: true);
+            await PopulateCreateContextAsync(model.BookId, model.LocationId, barcodePrefix, quantity);
             return View(model);
         }
 
         try
         {
-            await bookCopyService.AddAsync(model);
+            var createdBarcodes = await bookCopyService.AddBatchAsync(model, barcodePrefix, quantity);
+            var summary = createdBarcodes.Count == 1
+                ? $"Đã thêm bản sao \"{createdBarcodes[0]}\""
+                : $"Đã thêm {createdBarcodes.Count} bản sao ({createdBarcodes[0]} → {createdBarcodes[^1]})";
 
             if (string.Equals(saveAction, "saveAndNew", StringComparison.OrdinalIgnoreCase))
             {
-                TempData["SuccessMessage"] = $"Đã thêm bản sao \"{model.Barcode.Trim()}\". Tiếp tục nhập bản sao khác.";
+                TempData["SuccessMessage"] = $"{summary}. Tiếp tục nhập lô bản sao khác.";
                 return RedirectToAction(nameof(CreateBookCopy), new { bookId = model.BookId });
             }
 
-            TempData["SuccessMessage"] = $"Đã thêm bản sao \"{model.Barcode.Trim()}\" thành công.";
-            return RedirectToAction(nameof(Index), new { bookId = model.BookId });
+            TempData["SuccessMessage"] = $"{summary} thành công.";
+            return RedirectToAction("Details", "Book", new { id = model.BookId });
         }
         catch (Exception ex)
         {
             ModelState.AddModelError(string.Empty, ex.Message);
-            ViewBag.Book = await bookService.GetAsync(model.BookId);
-            await PopulateLocationsAsync(model.LocationId, onlyActive: true);
+            await PopulateCreateContextAsync(model.BookId, model.LocationId, barcodePrefix, quantity);
             return View(model);
         }
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> NextBarcodeSequence(string? prefix)
+    {
+        try
+        {
+            var normalized = BookCopyService.NormalizeAndValidatePrefix(prefix);
+            var nextSeq = await bookCopyService.GetNextBarcodeSequenceAsync(normalized);
+            return Json(new { valid = true, prefix = normalized, nextSequence = nextSeq });
+        }
+        catch (Exception ex)
+        {
+            return Json(new { valid = false, message = ex.Message });
+        }
+    }
+
+    private async Task PopulateCreateContextAsync(int bookId, int? selectedLocationId, string? barcodePrefix, int quantity)
+    {
+        ViewBag.Book = await bookService.GetAsync(bookId);
+        await PopulateLocationsAsync(selectedLocationId, onlyActive: true);
+
+        var effectivePrefix = string.IsNullOrWhiteSpace(barcodePrefix)
+            ? BookCopyService.BuildDefaultBarcodePrefix(bookId)
+            : barcodePrefix.Trim();
+
+        ViewBag.BarcodePrefix = effectivePrefix;
+        try
+        {
+            ViewBag.NextSequence = await bookCopyService.GetNextBarcodeSequenceAsync(effectivePrefix);
+        }
+        catch
+        {
+            ViewBag.NextSequence = 1;
+        }
+
+        ViewBag.Quantity = Math.Clamp(quantity, 1, BookCopyService.MaxBatchQuantity);
     }
 
     /// <summary>
@@ -147,7 +208,7 @@ public class BookCopyController(
         {
             await bookCopyService.UpdateInfoAsync(id, model);
             TempData["SuccessMessage"] = "Cập nhật thông tin hành chính của bản sao thành công.";
-            return RedirectToAction(nameof(Index), new { bookId = model.BookId });
+            return RedirectToAction("Details", "Book", new { id = model.BookId });
         }
         catch (Exception ex)
         {
@@ -176,7 +237,25 @@ public class BookCopyController(
             TempData["ErrorMessage"] = ex.Message;
         }
 
-        return RedirectToAction(nameof(Index), new { bookId });
+        return RedirectToAction("Details", "Book", new { id = bookId });
+    }
+
+    /// <summary>Chuyển vị trí kệ hàng loạt cho các bản sao đã chọn.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> BulkUpdateLocation(int bookId, int[] copyIds, int? locationId)
+    {
+        try
+        {
+            var movedCount = await bookCopyService.UpdateLocationsBatchAsync(bookId, copyIds, locationId);
+            TempData["SuccessMessage"] = $"Đã chuyển vị trí lưu trữ cho {movedCount} bản sao.";
+        }
+        catch (Exception ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+        }
+
+        return RedirectToAction("Details", "Book", new { id = bookId });
     }
 
     /// <summary>LOẠI UPDATE 3: Đánh giá / cập nhật tình trạng vật lý.</summary>
@@ -194,7 +273,7 @@ public class BookCopyController(
             TempData["ErrorMessage"] = ex.Message;
         }
 
-        return RedirectToAction(nameof(Index), new { bookId });
+        return RedirectToAction("Details", "Book", new { id = bookId });
     }
 
     /// <summary>LOẠI UPDATE 4: Thay đổi trạng thái lưu thông thủ công có kiểm soát.</summary>
@@ -212,7 +291,7 @@ public class BookCopyController(
             TempData["ErrorMessage"] = ex.Message;
         }
 
-        return RedirectToAction(nameof(Index), new { bookId });
+        return RedirectToAction("Details", "Book", new { id = bookId });
     }
 
     [HttpPost]
@@ -229,7 +308,7 @@ public class BookCopyController(
             TempData["ErrorMessage"] = ex.Message;
         }
 
-        return RedirectToAction(nameof(Index), new { bookId });
+        return RedirectToAction("Details", "Book", new { id = bookId });
     }
 
     private async Task PopulateLocationsAsync(int? selectedLocationId = null, bool onlyActive = true)

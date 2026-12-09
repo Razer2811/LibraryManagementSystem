@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using SLib23T1080033.DataLayer.Interfaces;
 using SLib23T1080033.Models.Constant;
 using SLib23T1080033.Models.DTOs;
@@ -17,6 +19,15 @@ public class BookCopyService
 {
     private const int DefaultPageSize = 10;
     private const int MaximumPageSize = 100;
+    public const int MaxBatchQuantity = 200;
+
+    private static readonly Regex BarcodePattern = new(
+        @"^[A-Z0-9][A-Z0-9\-_]{2,49}$",
+        RegexOptions.Compiled);
+
+    private static readonly Regex BarcodePrefixPattern = new(
+        @"^[A-Z0-9][A-Z0-9\-_]{1,39}$",
+        RegexOptions.Compiled);
 
     private readonly IBookCopyRepository _bookCopyRepository;
     private readonly IBookRepository _bookRepository;
@@ -69,38 +80,31 @@ public class BookCopyService
             ?? throw new KeyNotFoundException("Không tìm thấy bản sao sách.");
     }
 
+    public async Task<IReadOnlyList<BookCopyDTO>> ListByBookAsync(int bookId)
+    {
+        if (bookId <= 0)
+            throw new ArgumentException("Mã đầu sách không hợp lệ.");
+
+        return await _bookCopyRepository.ListByBookAsync(bookId);
+    }
+
+    public static string BuildDefaultBarcodePrefix(int bookId)
+        => $"SLIB-{bookId:D5}";
+
+    public async Task<int> GetNextBarcodeSequenceAsync(string rawPrefix)
+    {
+        var normalized = NormalizeAndValidatePrefix(rawPrefix);
+        var fullPrefix = normalized + "-";
+        var existing = await _bookCopyRepository.GetBarcodesByPrefixAsync(fullPrefix);
+        return GetNextSequenceFromExisting(fullPrefix, existing);
+    }
+
     public async Task<int> AddAsync(BookCopy copy)
     {
         ArgumentNullException.ThrowIfNull(copy);
 
-        if (copy.BookId <= 0)
-            throw new ArgumentException("Đầu sách không hợp lệ.");
-
-        var book = await _bookRepository.GetAsync(copy.BookId)
-            ?? throw new KeyNotFoundException("Không tìm thấy đầu sách tương ứng.");
-
-        if (!book.IsActive)
-            throw new InvalidOperationException("Không thể thêm bản sao cho đầu sách đã ngừng hoạt động.");
-
-        ValidateAdministrativeFields(copy);
-        await ValidateLocationAsync(copy.LocationId);
-
-        var condition = string.IsNullOrWhiteSpace(copy.CopyCondition)
-            ? DatabaseConstant.BOOKCOPIES_COPYCONDITION_GOOD
-            : copy.CopyCondition.Trim();
-        if (!IsKnownCondition(condition))
-            throw new ArgumentException("Tình trạng vật lý không hợp lệ.");
-
-        var status = string.IsNullOrWhiteSpace(copy.CopyStatus)
-            ? DatabaseConstant.BOOKCOPIES_COPYSTATUS_AVAILABLE
-            : copy.CopyStatus.Trim();
-        if (!IsKnownStatus(status))
-            throw new ArgumentException("Trạng thái bản sao không hợp lệ.");
-
-        if (status == DatabaseConstant.BOOKCOPIES_COPYSTATUS_ONLOAN)
-            throw new InvalidOperationException("Không thể tạo mới bản sao trực tiếp ở trạng thái Đang mượn.");
-
-        var barcode = copy.Barcode.Trim();
+        var (condition, status) = await ValidateCreationTemplateAsync(copy);
+        var barcode = NormalizeAndValidateBarcode(copy.Barcode);
         if (await _bookCopyRepository.BarcodeExistsAsync(barcode))
             throw new InvalidOperationException("Mã vạch bản sao đã tồn tại trong hệ thống.");
 
@@ -124,6 +128,54 @@ public class BookCopyService
     }
 
     /// <summary>
+    /// Nhập từ 1 đến <see cref="MaxBatchQuantity"/> bản sao bằng tiền tố mã vạch:
+    /// hệ thống tự động sinh dải mã tuần tự dạng &lt;TiềnTố&gt;-001, &lt;TiềnTố&gt;-002... trong 1 transaction.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> AddBatchAsync(BookCopy template, string barcodePrefix, int quantity)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+
+        if (quantity < 1 || quantity > MaxBatchQuantity)
+            throw new ArgumentException($"Số lượng bản sao mỗi lần nhập phải từ 1 đến {MaxBatchQuantity}.");
+
+        var normalizedPrefix = NormalizeAndValidatePrefix(barcodePrefix);
+        var (condition, status) = await ValidateCreationTemplateAsync(template);
+        var notes = NormalizeOptional(template.Notes);
+
+        var fullPrefix = normalizedPrefix + "-";
+        var existing = await _bookCopyRepository.GetBarcodesByPrefixAsync(fullPrefix);
+        var existingSet = new HashSet<string>(existing, StringComparer.OrdinalIgnoreCase);
+        var seq = GetNextSequenceFromExisting(fullPrefix, existing);
+
+        var barcodes = new List<string>(quantity);
+        while (barcodes.Count < quantity)
+        {
+            var candidate = $"{fullPrefix}{seq:D3}";
+            seq++;
+            if (existingSet.Add(candidate))
+                barcodes.Add(candidate);
+        }
+
+        var copies = barcodes.Select(code => new BookCopy
+        {
+            BookId = template.BookId,
+            Barcode = code,
+            LocationId = template.LocationId,
+            AcquisitionDate = template.AcquisitionDate,
+            AcquisitionPrice = template.AcquisitionPrice,
+            CopyCondition = condition,
+            CopyStatus = status,
+            Notes = notes
+        }).ToList();
+
+        var inserted = await _bookCopyRepository.AddBatchAsync(copies);
+        if (inserted != copies.Count)
+            throw new InvalidOperationException("Không thể thêm đầy đủ danh sách bản sao sách.");
+
+        return barcodes;
+    }
+
+    /// <summary>
     /// LOẠI UPDATE 1: Cập nhật thông tin hành chính / nhập kho.
     /// Chỉ sửa Barcode, LocationId, AcquisitionDate, AcquisitionPrice, Notes.
     /// KHÔNG cho sửa trực tiếp CopyStatus hay đổi BookId.
@@ -134,12 +186,12 @@ public class BookCopyService
         ArgumentNullException.ThrowIfNull(submitted);
 
         var existing = await GetAsync(id);
-        ValidateAdministrativeFields(submitted);
+        var barcode = NormalizeAndValidateBarcode(submitted.Barcode);
+        ValidateCommonIntakeFields(submitted);
 
         var locationChanged = existing.LocationId != submitted.LocationId;
         await ValidateLocationAsync(submitted.LocationId, allowInactive: !locationChanged);
 
-        var barcode = submitted.Barcode.Trim();
         if (await _bookCopyRepository.BarcodeExistsAsync(barcode, id))
             throw new InvalidOperationException("Mã vạch đã được sử dụng bởi bản sao khác.");
 
@@ -173,6 +225,32 @@ public class BookCopyService
 
         if (await _bookCopyRepository.UpdateLocationAsync(id, locationId) == 0)
             throw new InvalidOperationException("Không thể cập nhật vị trí lưu trữ.");
+    }
+
+    /// <summary>
+    /// Chuyển vị trí kệ hàng loạt cho nhiều bản sao cùng đầu sách (bỏ qua bản sao đã mất hoặc ngừng lưu thông).
+    /// </summary>
+    public async Task<int> UpdateLocationsBatchAsync(int bookId, IEnumerable<int>? copyIds, int? locationId)
+    {
+        if (bookId <= 0)
+            throw new ArgumentException("Mã đầu sách không hợp lệ.");
+
+        var distinctIds = (copyIds ?? [])
+            .Where(id => id > 0)
+            .Distinct()
+            .ToList();
+
+        if (distinctIds.Count == 0)
+            throw new ArgumentException("Vui lòng chọn ít nhất một bản sao để chuyển vị trí.");
+
+        await ValidateLocationAsync(locationId);
+
+        var updated = await _bookCopyRepository.UpdateLocationsBatchAsync(bookId, distinctIds, locationId);
+        if (updated == 0)
+            throw new InvalidOperationException(
+                "Không có bản sao hợp lệ nào được chuyển vị trí (bản sao đã mất hoặc ngừng lưu thông không thể xếp kệ).");
+
+        return updated;
     }
 
     /// <summary>
@@ -286,14 +364,86 @@ public class BookCopyService
             throw new ArgumentException("Không thể chọn vị trí lưu trữ đã ngừng hoạt động.");
     }
 
-    private static void ValidateAdministrativeFields(BookCopy copy)
+    private async Task<(string Condition, string Status)> ValidateCreationTemplateAsync(BookCopy copy)
     {
-        if (string.IsNullOrWhiteSpace(copy.Barcode))
+        if (copy.BookId <= 0)
+            throw new ArgumentException("Đầu sách không hợp lệ.");
+
+        var book = await _bookRepository.GetAsync(copy.BookId)
+            ?? throw new KeyNotFoundException("Không tìm thấy đầu sách tương ứng.");
+
+        if (!book.IsActive)
+            throw new InvalidOperationException("Không thể thêm bản sao cho đầu sách đã ngừng hoạt động.");
+
+        ValidateCommonIntakeFields(copy);
+        await ValidateLocationAsync(copy.LocationId);
+
+        var condition = string.IsNullOrWhiteSpace(copy.CopyCondition)
+            ? DatabaseConstant.BOOKCOPIES_COPYCONDITION_GOOD
+            : copy.CopyCondition.Trim();
+        if (!IsKnownCondition(condition))
+            throw new ArgumentException("Tình trạng vật lý không hợp lệ.");
+
+        var status = string.IsNullOrWhiteSpace(copy.CopyStatus)
+            ? DatabaseConstant.BOOKCOPIES_COPYSTATUS_AVAILABLE
+            : copy.CopyStatus.Trim();
+        if (!IsKnownStatus(status))
+            throw new ArgumentException("Trạng thái bản sao không hợp lệ.");
+
+        if (status == DatabaseConstant.BOOKCOPIES_COPYSTATUS_ONLOAN)
+            throw new InvalidOperationException("Không thể tạo mới bản sao trực tiếp ở trạng thái Đang mượn.");
+
+        return (condition, status);
+    }
+
+    public static string NormalizeAndValidatePrefix(string? rawPrefix)
+    {
+        if (string.IsNullOrWhiteSpace(rawPrefix))
+            throw new ArgumentException("Vui lòng nhập tiền tố mã vạch.");
+
+        var prefix = rawPrefix.Trim().TrimEnd('-').ToUpperInvariant();
+        if (!BarcodePrefixPattern.IsMatch(prefix))
+            throw new ArgumentException(
+                "Tiền tố mã vạch không hợp lệ. Chỉ dùng chữ không dấu (A-Z), số (0-9), dấu '-' hoặc '_' (2–40 ký tự, không khoảng trắng).");
+
+        return prefix;
+    }
+
+    private static int GetNextSequenceFromExisting(string prefix, IReadOnlyList<string> existingBarcodes)
+    {
+        var maxSeq = 0;
+        foreach (var code in existingBarcodes)
+        {
+            if (code.Length <= prefix.Length ||
+                !code.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            var suffix = code[prefix.Length..];
+            if (int.TryParse(suffix, NumberStyles.None, CultureInfo.InvariantCulture, out var num) &&
+                num > maxSeq)
+            {
+                maxSeq = num;
+            }
+        }
+
+        return maxSeq + 1;
+    }
+
+    private static string NormalizeAndValidateBarcode(string? rawBarcode)
+    {
+        if (string.IsNullOrWhiteSpace(rawBarcode))
             throw new ArgumentException("Mã vạch bản sao không được để trống.");
 
-        if (copy.Barcode.Trim().Length > 50)
-            throw new ArgumentException("Mã vạch không được vượt quá 50 ký tự.");
+        var barcode = rawBarcode.Trim().ToUpperInvariant();
+        if (!BarcodePattern.IsMatch(barcode))
+            throw new ArgumentException(
+                "Mã vạch không hợp lệ. Chỉ dùng chữ không dấu (A-Z), số (0-9), dấu '-' hoặc '_' (3–50 ký tự, không khoảng trắng).");
 
+        return barcode;
+    }
+
+    private static void ValidateCommonIntakeFields(BookCopy copy)
+    {
         if (copy.AcquisitionDate.HasValue && copy.AcquisitionDate.Value.Date > DateTime.Today)
             throw new ArgumentException("Ngày tiếp nhận không được ở tương lai.");
 

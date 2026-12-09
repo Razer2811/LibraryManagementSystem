@@ -1,5 +1,6 @@
 using Dapper;
 using SLib23T1080033.DataLayer.Interfaces;
+using SLib23T1080033.Models.Constant;
 using SLib23T1080033.Models.DTOs;
 using SLib23T1080033.Models.Entities;
 
@@ -95,6 +96,29 @@ public class BookCopyRepository : IBookCopyRepository
         return await connection.QueryFirstOrDefaultAsync<BookCopyDTO>(sql, new { Id = id });
     }
 
+    public async Task<IReadOnlyList<BookCopyDTO>> ListByBookAsync(int bookId)
+    {
+        using var connection = _dbHelper.GetConnection();
+
+        const string sql = """
+            SELECT
+                bc.*,
+                b.Title AS BookTitle,
+                l.LocationCode,
+                l.LocationName,
+                l.Floor,
+                l.Room,
+                l.Shelf
+            FROM BookCopies bc
+            INNER JOIN Books b ON b.BookId = bc.BookId
+            LEFT JOIN Locations l ON l.LocationId = bc.LocationId
+            WHERE bc.BookId = @BookId
+            ORDER BY bc.BookCopyId ASC
+            """;
+
+        return (await connection.QueryAsync<BookCopyDTO>(sql, new { BookId = bookId })).AsList();
+    }
+
     public async Task<int> AddAsync(BookCopy copy)
     {
         using var connection = _dbHelper.GetConnection();
@@ -110,6 +134,52 @@ public class BookCopyRepository : IBookCopyRepository
             """;
 
         return await connection.ExecuteScalarAsync<int>(sql, copy);
+    }
+
+    public async Task<int> AddBatchAsync(IReadOnlyList<BookCopy> copies)
+    {
+        if (copies.Count == 0)
+            return 0;
+
+        using var connection = _dbHelper.GetConnection();
+        await connection.OpenAsync();
+        using var transaction = connection.BeginTransaction();
+
+        try
+        {
+            const string sql = """
+                INSERT INTO BookCopies
+                    (BookId, Barcode, LocationId, AcquisitionDate, AcquisitionPrice,
+                     CopyCondition, CopyStatus, Notes)
+                VALUES
+                    (@BookId, @Barcode, @LocationId, @AcquisitionDate, @AcquisitionPrice,
+                     @CopyCondition, @CopyStatus, @Notes)
+                """;
+
+            var affected = await connection.ExecuteAsync(sql, copies, transaction);
+            transaction.Commit();
+            return affected;
+        }
+        catch
+        {
+            transaction.Rollback();
+            throw;
+        }
+    }
+
+    public async Task<IReadOnlyList<string>> GetBarcodesByPrefixAsync(string prefix)
+    {
+        using var connection = _dbHelper.GetConnection();
+
+        const string sql = """
+            SELECT Barcode
+            FROM BookCopies
+            WHERE Barcode LIKE @PrefixPattern
+            """;
+
+        return (await connection.QueryAsync<string>(
+            sql,
+            new { PrefixPattern = prefix + "%" })).AsList();
     }
 
     public async Task<int> UpdateInfoAsync(BookCopy copy)
@@ -141,6 +211,31 @@ public class BookCopyRepository : IBookCopyRepository
             """;
 
         return await connection.ExecuteAsync(sql, new { Id = id, LocationId = locationId });
+    }
+
+    public async Task<int> UpdateLocationsBatchAsync(int bookId, IReadOnlyList<int> copyIds, int? locationId)
+    {
+        if (copyIds.Count == 0)
+            return 0;
+
+        using var connection = _dbHelper.GetConnection();
+
+        const string sql = """
+            UPDATE BookCopies
+            SET LocationId = @LocationId
+            WHERE BookId = @BookId
+              AND BookCopyId IN @CopyIds
+              AND CopyStatus NOT IN (@LostStatus, @WithdrawnStatus)
+            """;
+
+        return await connection.ExecuteAsync(sql, new
+        {
+            BookId = bookId,
+            CopyIds = copyIds,
+            LocationId = locationId,
+            LostStatus = DatabaseConstant.BOOKCOPIES_COPYSTATUS_LOST,
+            WithdrawnStatus = DatabaseConstant.BOOKCOPIES_COPYSTATUS_WITHDRAWN
+        });
     }
 
     public async Task<int> UpdateConditionAsync(int id, string copyCondition, string? notes)

@@ -1,11 +1,15 @@
 @model SLib23T1080033.Models.Entities.BookCopy
+@using SLib23T1080033.BusinessLayer
 @using SLib23T1080033.Models.Constant
 @using SLib23T1080033.Models.DTOs
 
 @{
     ViewData["Title"] = "Thêm bản sao";
-    ViewBag.Description = "Ghi nhận một cuốn sách vật lý mới thuộc đầu sách đã chọn.";
+    ViewBag.Description = "Nhập tiền tố mã vạch và số lượng; hệ thống sẽ tự động sinh dải mã vạch tuần tự.";
     var book = ViewBag.Book as BookDTO;
+    var barcodePrefix = ViewBag.BarcodePrefix as string ?? BookCopyService.BuildDefaultBarcodePrefix(Model.BookId);
+    var nextSequence = ViewBag.NextSequence is int seq && seq > 0 ? seq : 1;
+    var quantity = ViewBag.Quantity is int q && q > 0 ? q : 1;
 }
 
 <div class="container-fluid">
@@ -55,11 +59,30 @@
                     <div class="card-body">
                         <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small mb-3"></div>
 
-                        <div class="mb-3">
-                            <label asp-for="Barcode" class="form-label">Mã vạch <span class="text-danger">*</span></label>
-                            <input asp-for="Barcode" class="form-control" maxlength="50"
-                                   placeholder="Nhập hoặc quét mã vạch (ví dụ: SLIB-000001)" required autofocus />
-                            <span asp-validation-for="Barcode" class="text-danger small d-block mt-1"></span>
+                        <div class="row">
+                            <div class="col-md-7 mb-3">
+                                <label for="barcodePrefix" class="form-label">Tiền tố mã vạch <span class="text-danger">*</span></label>
+                                <input id="barcodePrefix" name="barcodePrefix" type="text"
+                                       class="form-control text-uppercase tabular-nums" maxlength="40"
+                                       value="@barcodePrefix"
+                                       placeholder="Ví dụ: SLIB-00001 hoặc TV-2026" required autofocus />
+                                <small class="form-text text-secondary">
+                                    Chỉ dùng chữ không dấu (A-Z), số (0-9), dấu <code>-</code> hoặc <code>_</code> (2–40 ký tự). Hệ thống tự nối số thứ tự <code>-001</code>, <code>-002</code>...
+                                </small>
+                            </div>
+                            <div class="col-md-5 mb-3">
+                                <label for="copyQuantity" class="form-label">Số lượng bản sao <span class="text-danger">*</span></label>
+                                <input id="copyQuantity" name="quantity" type="number" class="form-control tabular-nums"
+                                       min="1" max="@BookCopyService.MaxBatchQuantity" value="@quantity" required />
+                                <small class="form-text text-secondary">
+                                    Nhập 1–@BookCopyService.MaxBatchQuantity bản sao cùng lô.
+                                </small>
+                            </div>
+                        </div>
+
+                        <div id="barcodePreview" class="alert alert-light border py-2 px-3 small mb-3 d-flex align-items-center gap-2" role="status">
+                            <i class="bi bi-upc-scan text-primary" aria-hidden="true"></i>
+                            <span id="barcodePreviewText"></span>
                         </div>
 
                         <div class="row">
@@ -80,7 +103,7 @@
 
                         <div class="row">
                             <div class="col-md-6 mb-3">
-                                <label asp-for="AcquisitionPrice" class="form-label">Giá tiếp nhận</label>
+                                <label asp-for="AcquisitionPrice" class="form-label">Giá tiếp nhận (mỗi cuốn)</label>
                                 <div class="input-group">
                                     <input asp-for="AcquisitionPrice" type="number" class="form-control"
                                            min="0" step="1000" placeholder="Nhập giá nếu có" />
@@ -122,12 +145,13 @@
                     </div>
 
                     <div class="card-footer d-flex flex-wrap justify-content-between gap-2">
-                        <a asp-action="Index" asp-route-bookId="@Model.BookId" class="btn btn-outline-secondary">
-                            <i class="bi bi-arrow-left" aria-hidden="true"></i>Quay lại bản sao
+                        <a asp-controller="Book" asp-action="Details" asp-route-id="@Model.BookId" asp-fragment="book-copies"
+                           class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left" aria-hidden="true"></i>Quay lại đầu sách
                         </a>
                         <div class="d-flex flex-wrap gap-2">
                             <button type="submit" name="saveAction" value="saveAndNew" class="btn btn-outline-primary">
-                                <i class="bi bi-plus-circle" aria-hidden="true"></i>Lưu và thêm bản sao khác
+                                <i class="bi bi-plus-circle" aria-hidden="true"></i>Lưu và thêm lô khác
                             </button>
                             <button type="submit" name="saveAction" value="saveAndList" class="btn btn-primary">
                                 <i class="bi bi-check-lg" aria-hidden="true"></i>Lưu bản sao
@@ -142,4 +166,73 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const maxQty = @BookCopyService.MaxBatchQuantity;
+            const nextSeqUrl = "@Url.Action("NextBarcodeSequence", "BookCopy")";
+            const prefixInput = document.getElementById("barcodePrefix");
+            const qtyInput = document.getElementById("copyQuantity");
+            const previewBox = document.getElementById("barcodePreview");
+            const previewText = document.getElementById("barcodePreviewText");
+
+            let currentPrefix = "@barcodePrefix".trim().replace(/-+$/, "").toUpperCase();
+            let currentNextSeq = @nextSequence;
+            let debounceTimer = null;
+
+            const formatCode = (prefix, seq) => `${prefix}-${String(seq).padStart(3, "0")}`;
+
+            const renderPreview = (errorMsg = null) => {
+                if (errorMsg) {
+                    previewBox.className = "alert alert-warning border py-2 px-3 small mb-3 d-flex align-items-center gap-2";
+                    previewText.textContent = errorMsg;
+                    return;
+                }
+
+                previewBox.className = "alert alert-light border py-2 px-3 small mb-3 d-flex align-items-center gap-2";
+                const rawQty = parseInt(qtyInput.value, 10);
+                const qty = Number.isFinite(rawQty) ? Math.min(Math.max(rawQty, 1), maxQty) : 1;
+
+                if (qty === 1) {
+                    previewText.innerHTML =
+                        `Hệ thống sẽ tự động sinh <strong>1</strong> mã vạch: ` +
+                        `<strong class="tabular-nums">${formatCode(currentPrefix, currentNextSeq)}</strong>`;
+                } else {
+                    previewText.innerHTML =
+                        `Hệ thống sẽ tự động sinh <strong>${qty}</strong> mã vạch liên tiếp: ` +
+                        `<strong class="tabular-nums">${formatCode(currentPrefix, currentNextSeq)}</strong> → ` +
+                        `<strong class="tabular-nums">${formatCode(currentPrefix, currentNextSeq + qty - 1)}</strong>`;
+                }
+            };
+
+            const refreshNextSeq = async () => {
+                const raw = prefixInput.value.trim();
+                if (!raw) {
+                    renderPreview("Vui lòng nhập tiền tố mã vạch.");
+                    return;
+                }
+
+                try {
+                    const res = await fetch(`${nextSeqUrl}?prefix=${encodeURIComponent(raw)}`);
+                    const data = await res.json();
+                    if (!data.valid) {
+                        renderPreview(data.message || "Tiền tố mã vạch không hợp lệ.");
+                        return;
+                    }
+                    currentPrefix = data.prefix;
+                    currentNextSeq = data.nextSequence;
+                    renderPreview();
+                } catch {
+                    currentPrefix = raw.replace(/-+$/, "").toUpperCase();
+                    renderPreview();
+                }
+            };
+
+            prefixInput.addEventListener("input", () => {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(refreshNextSeq, 220);
+            });
+            qtyInput.addEventListener("input", () => renderPreview());
+            renderPreview();
+        })();
+    </script>
 }
