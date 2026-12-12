@@ -1,3 +1,1 @@
-tạo trong db thêm bảng Role và kết nối với tất cả các bảng còn lại sao cho hợp lý, 
-tiếp theo là viết lại hàm đăng nhập sao cho đúng chứ không phải nhập cái gì cũng được
-hoàn thiện phần đăng nhập
+Về làm hết phần luồng thuê mượn và trả sách để hoàn thiện trước khi thi
