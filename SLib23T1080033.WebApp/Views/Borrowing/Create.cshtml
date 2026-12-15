@@ -1,0 +1,695 @@
+@using System.Text.Json
+@using SLib23T1080033.Models.DTOs
+
+@{
+    ViewData["Title"] = "Lập phiếu mượn sách";
+    ViewBag.Title = "Lập phiếu mượn sách";
+    ViewBag.Description = "Chọn bạn đọc và thêm danh sách bản sao sách cần mượn để lập phiếu mượn mới.";
+
+    var initialMember = ViewBag.InitialMember as MemberBorrowLookupDTO;
+    var initialMemberJson = initialMember is null
+        ? "null"
+        : JsonSerializer.Serialize(initialMember, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+    var initialNotes = ViewBag.Notes as string ?? string.Empty;
+}
+
+<div class="container-fluid">
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-circle me-2" aria-hidden="true"></i>@errorMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+        </div>
+    }
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Danh sách phiếu mượn
+        </a>
+        <span class="small text-secondary">
+            <i class="bi bi-info-circle me-1" aria-hidden="true"></i>Hoàn tất 2 phần: <strong>1. Thông tin bạn đọc</strong> và <strong>2. Danh sách sách mượn</strong>
+        </span>
+    </div>
+
+    <div class="row g-4 align-items-start">
+        @* FORM 1: THÔNG TIN BẠN ĐỌC (TÌM KIẾM) *@
+        <div class="col-lg-5">
+            <section class="card" aria-labelledby="member-form-title">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h2 id="member-form-title" class="card-title h6 mb-0">
+                        <span class="badge bg-primary-subtle text-primary-emphasis me-2">1</span>
+                        Thông tin bạn đọc
+                    </h2>
+                    <button type="button" id="changeMemberBtn" class="btn btn-sm btn-outline-secondary d-none">
+                        <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Đổi bạn đọc
+                    </button>
+                </div>
+                <div class="card-body">
+                    <form id="memberSearchForm" class="mb-3" autocomplete="off">
+                        <label for="memberSearchInput" class="form-label small text-secondary mb-1">
+                            Tìm kiếm / quét mã thẻ bạn đọc (nhập mã TV + Enter để chọn nhanh)
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-person-search" aria-hidden="true"></i></span>
+                            <input id="memberSearchInput" type="search" class="form-control" autofocus
+                                   placeholder="Quét mã độc giả hoặc nhập họ tên, SĐT..." />
+                            <button type="submit" class="btn btn-outline-primary">Tìm</button>
+                        </div>
+                    </form>
+
+                    @* Thẻ hiển thị bạn đọc đã chọn *@
+                    <div id="selectedMemberCard" class="d-none">
+                        <div class="border rounded-3 p-3 bg-body-tertiary">
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                <div>
+                                    <div id="selMemberName" class="fs-5 fw-bold text-dark"></div>
+                                    <div class="small text-secondary tabular-nums">
+                                        Mã: <strong id="selMemberCode"></strong> ·
+                                        <span id="selMemberType"></span>
+                                    </div>
+                                </div>
+                                <span id="selMemberStatusBadge" class="badge"></span>
+                            </div>
+
+                            <div class="row g-2 small mt-2 pt-2 border-top">
+                                <div class="col-6">
+                                    <div class="text-secondary">Điện thoại</div>
+                                    <div id="selMemberPhone" class="fw-medium tabular-nums">—</div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="text-secondary">Hạn thẻ</div>
+                                    <div id="selMemberExpiry" class="fw-medium tabular-nums">—</div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="text-secondary">Đang mượn / Tối đa</div>
+                                    <div id="selMemberQuota" class="fw-semibold tabular-nums">—</div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="text-secondary">Thời hạn mượn chuẩn</div>
+                                    <div id="selMemberPeriod" class="fw-semibold tabular-nums">—</div>
+                                </div>
+                            </div>
+
+                            <div id="selMemberWarning" class="alert alert-warning small py-2 px-3 mt-3 mb-0 d-none"></div>
+                            <div id="selMemberBlock" class="alert alert-danger small py-2 px-3 mt-3 mb-0 d-none"></div>
+                        </div>
+                    </div>
+
+                    @* Danh sách kết quả tìm kiếm bạn đọc *@
+                    <div id="memberSearchResultsWrap">
+                        <div class="small text-secondary mb-2 d-flex justify-content-between align-items-center">
+                            <span id="memberSearchHint">Danh sách bạn đọc gợi ý</span>
+                            <span id="memberSearchSpinner" class="spinner-border spinner-border-sm text-primary d-none" role="status"></span>
+                        </div>
+                        <div id="memberSearchResults" class="list-group list-group-flush border rounded-3 overflow-auto" style="max-height: 360px;">
+                            <div class="p-3 text-center small text-secondary">Đang tải danh sách bạn đọc...</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        @* FORM 2: DANH SÁCH SÁCH MƯỢN *@
+        <div class="col-lg-7">
+            <section class="card" aria-labelledby="books-form-title">
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h2 id="books-form-title" class="card-title h6 mb-0">
+                        <span class="badge bg-primary-subtle text-primary-emphasis me-2">2</span>
+                        Danh sách sách mượn
+                    </h2>
+                    <span id="quotaBadge" class="badge bg-secondary-subtle tabular-nums">
+                        Đã chọn: 0 cuốn
+                    </span>
+                </div>
+                <div class="card-body">
+                    @* Thanh quét mã vạch nhanh *@
+                    <form id="barcodeAddForm" class="mb-3" autocomplete="off">
+                        <label for="barcodeInput" class="form-label small text-secondary mb-1">
+                            Quét hoặc nhập mã vạch bản sao sách (nhấn Enter để thêm nhanh)
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-upc-scan" aria-hidden="true"></i></span>
+                            <input id="barcodeInput" type="text" class="form-control"
+                                   placeholder="Ví dụ: SLIB-00001-001..." />
+                            <button type="submit" id="addBarcodeBtn" class="btn btn-primary">
+                                <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Thêm mã vạch
+                            </button>
+                        </div>
+                        <div id="barcodeFeedback" class="small mt-1 d-none"></div>
+                    </form>
+
+                    @* Tìm nhanh bản sao có sẵn theo tên sách / ISBN / mã vạch *@
+                    <div class="border rounded-3 p-3 bg-body-tertiary mb-3">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <label for="copySearchInput" class="form-label small fw-semibold mb-0">
+                                <i class="bi bi-search me-1" aria-hidden="true"></i>Hoặc tìm bản sao có sẵn theo nhan đề / mã vạch
+                            </label>
+                            <span id="copySearchSpinner" class="spinner-border spinner-border-sm text-secondary d-none" role="status"></span>
+                        </div>
+                        <div class="input-group input-group-sm mb-2">
+                            <input id="copySearchInput" type="search" class="form-control"
+                                   placeholder="Gõ tên sách, mã vạch hoặc ISBN để chọn bản sao..." />
+                            <button type="button" id="copySearchBtn" class="btn btn-outline-secondary">Tìm</button>
+                        </div>
+                        <div id="availableCopiesList" class="list-group list-group-flush bg-white border rounded overflow-auto" style="max-height: 210px;">
+                            <div class="p-2 text-center small text-secondary">Đang tải danh sách bản sao sẵn sàng...</div>
+                        </div>
+                    </div>
+
+                    @* Form submit chính gửi lên Borrowing/Create *@
+                    <form id="createLoanForm" asp-action="Create" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" id="hiddenMemberId" name="MemberId" value="" />
+                        <div id="hiddenItemsContainer"></div>
+
+                        <div class="table-responsive border rounded-3 mb-3">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th scope="col" style="width: 2.5rem;">#</th>
+                                        <th scope="col">Mã vạch</th>
+                                        <th scope="col">Nhan đề &amp; Vị trí</th>
+                                        <th scope="col" style="width: 10.5rem;">Hạn trả</th>
+                                        <th scope="col" class="text-end" style="width: 3.5rem;">Xóa</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="selectedBooksBody">
+                                    <tr id="emptyBooksRow">
+                                        <td colspan="5" class="text-center py-4 text-secondary small">
+                                            <i class="bi bi-book fs-4 d-block mb-1" aria-hidden="true"></i>
+                                            Chưa có bản sao sách nào trong danh sách mượn. Hãy quét mã vạch hoặc chọn từ danh sách bản sao có sẵn ở trên.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="loanNotes" class="form-label small text-secondary mb-1">Ghi chú phiếu mượn (không bắt buộc)</label>
+                            <textarea id="loanNotes" name="Notes" class="form-control" rows="2" maxlength="500"
+                                      placeholder="Ví dụ: Mượn phục vụ nghiên cứu, đã kiểm tra tình trạng sách...">@initialNotes</textarea>
+                        </div>
+
+                        <div id="submitValidationAlert" class="alert alert-warning small py-2 px-3 d-none"></div>
+
+                        <div class="d-flex flex-wrap justify-content-end gap-2">
+                            <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+                            <button type="submit" name="submitAction" value="save" id="btnSaveLoan" class="btn btn-primary" disabled>
+                                <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Lập phiếu mượn
+                            </button>
+                            <button type="submit" name="submitAction" value="saveAndPrint" id="btnSaveAndPrint" class="btn btn-success" disabled>
+                                <i class="bi bi-printer me-1" aria-hidden="true"></i>Lập phiếu &amp; In
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const urls = {
+                searchMembers: '@Url.Action("SearchMembers", "Borrowing")',
+                lookupBookCopy: '@Url.Action("LookupBookCopy", "Borrowing")',
+                searchAvailableCopies: '@Url.Action("SearchAvailableCopies", "Borrowing")'
+            };
+
+            const initialMember = @Html.Raw(initialMemberJson);
+
+            let selectedMember = null;
+            let selectedBooks = [];
+            let memberTimer = null;
+            let copyTimer = null;
+
+            // DOM elements — Form 1
+            const memberSearchForm = document.getElementById('memberSearchForm');
+            const memberSearchInput = document.getElementById('memberSearchInput');
+            const memberSearchResultsWrap = document.getElementById('memberSearchResultsWrap');
+            const memberSearchResults = document.getElementById('memberSearchResults');
+            const memberSearchHint = document.getElementById('memberSearchHint');
+            const memberSearchSpinner = document.getElementById('memberSearchSpinner');
+            const selectedMemberCard = document.getElementById('selectedMemberCard');
+            const changeMemberBtn = document.getElementById('changeMemberBtn');
+            const hiddenMemberId = document.getElementById('hiddenMemberId');
+
+            // DOM elements — Form 2
+            const barcodeAddForm = document.getElementById('barcodeAddForm');
+            const barcodeInput = document.getElementById('barcodeInput');
+            const barcodeFeedback = document.getElementById('barcodeFeedback');
+            const copySearchInput = document.getElementById('copySearchInput');
+            const copySearchBtn = document.getElementById('copySearchBtn');
+            const copySearchSpinner = document.getElementById('copySearchSpinner');
+            const availableCopiesList = document.getElementById('availableCopiesList');
+            const selectedBooksBody = document.getElementById('selectedBooksBody');
+            const hiddenItemsContainer = document.getElementById('hiddenItemsContainer');
+            const quotaBadge = document.getElementById('quotaBadge');
+            const submitValidationAlert = document.getElementById('submitValidationAlert');
+            const btnSaveLoan = document.getElementById('btnSaveLoan');
+            const btnSaveAndPrint = document.getElementById('btnSaveAndPrint');
+            const createLoanForm = document.getElementById('createLoanForm');
+
+            const escapeHtml = (str) => {
+                if (str === null || str === undefined) return '';
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            };
+
+            const formatDateVi = (isoStr) => {
+                if (!isoStr) return 'Không giới hạn';
+                const d = new Date(isoStr);
+                if (Number.isNaN(d.getTime())) return '—';
+                return d.toLocaleDateString('vi-VN');
+            };
+
+            const computeDefaultDueDateIso = (days) => {
+                const d = new Date();
+                d.setDate(d.getDate() + (days > 0 ? days : 14));
+                const yyyy = d.getFullYear();
+                const mm = String(d.getMonth() + 1).padStart(2, '0');
+                const dd = String(d.getDate()).padStart(2, '0');
+                return `${yyyy}-${mm}-${dd}`;
+            };
+
+            const todayIso = () => {
+                const d = new Date();
+                const yyyy = d.getFullYear();
+                const mm = String(d.getMonth() + 1).padStart(2, '0');
+                const dd = String(d.getDate()).padStart(2, '0');
+                return `${yyyy}-${mm}-${dd}`;
+            };
+
+            const memberStatusLabel = (status) => {
+                switch (status) {
+                    case 'Active': return { text: 'Đang hoạt động', cls: 'bg-success-subtle text-success-emphasis' };
+                    case 'Suspended': return { text: 'Đang khóa', cls: 'bg-warning-subtle text-warning-emphasis' };
+                    case 'Expired': return { text: 'Hết hạn', cls: 'bg-danger-subtle text-danger-emphasis' };
+                    case 'Closed': return { text: 'Đã đóng', cls: 'bg-secondary-subtle text-secondary-emphasis' };
+                    default: return { text: status || '—', cls: 'bg-secondary-subtle' };
+                }
+            };
+
+            const conditionLabel = (cond) => {
+                switch (cond) {
+                    case 'New': return 'Mới';
+                    case 'Good': return 'Tốt';
+                    case 'Fair': return 'Khá';
+                    case 'Damaged': return 'Hư hỏng';
+                    default: return cond || '—';
+                }
+            };
+
+            const showBarcodeFeedback = (msg, isError) => {
+                barcodeFeedback.textContent = msg;
+                barcodeFeedback.className = `small mt-1 ${isError ? 'text-danger' : 'text-success'}`;
+                barcodeFeedback.classList.remove('d-none');
+            };
+
+            const clearBarcodeFeedback = () => {
+                barcodeFeedback.classList.add('d-none');
+            };
+
+            // -------- FORM 1: BẠN ĐỌC --------
+            const selectMember = (m) => {
+                selectedMember = m;
+                hiddenMemberId.value = m ? String(m.memberId) : '';
+
+                if (!m) {
+                    selectedMemberCard.classList.add('d-none');
+                    changeMemberBtn.classList.add('d-none');
+                    memberSearchResultsWrap.classList.remove('d-none');
+                    memberSearchForm.classList.remove('d-none');
+                    updateSubmitState();
+                    return;
+                }
+
+                document.getElementById('selMemberName').textContent = m.fullName;
+                document.getElementById('selMemberCode').textContent = m.memberCode;
+                document.getElementById('selMemberType').textContent = m.memberTypeName;
+                document.getElementById('selMemberPhone').textContent = m.phone || m.email || '—';
+                document.getElementById('selMemberExpiry').textContent = formatDateVi(m.expiredAt);
+                document.getElementById('selMemberQuota').textContent = `${m.currentBorrowedCount} / ${m.maxActiveLoans} cuốn (còn ${m.remainingQuota})`;
+                document.getElementById('selMemberPeriod').textContent = `${m.loanPeriodDays} ngày`;
+
+                const st = memberStatusLabel(m.memberStatus);
+                const badgeEl = document.getElementById('selMemberStatusBadge');
+                badgeEl.textContent = st.text;
+                badgeEl.className = `badge ${st.cls}`;
+
+                const warnEl = document.getElementById('selMemberWarning');
+                warnEl.classList.add('d-none');
+
+                const blockEl = document.getElementById('selMemberBlock');
+                if (!m.canBorrow && m.blockReason) {
+                    blockEl.innerHTML = `<i class="bi bi-slash-circle me-1"></i>${escapeHtml(m.blockReason)}`;
+                    blockEl.classList.remove('d-none');
+                } else {
+                    blockEl.classList.add('d-none');
+                }
+
+                // Cập nhật hạn trả mặc định cho các sách đã chọn nếu chưa bị sửa tay
+                const defaultDue = computeDefaultDueDateIso(m.loanPeriodDays);
+                selectedBooks.forEach(item => {
+                    if (!item.customDue) item.dueAt = defaultDue;
+                });
+
+                selectedMemberCard.classList.remove('d-none');
+                changeMemberBtn.classList.remove('d-none');
+                memberSearchResultsWrap.classList.add('d-none');
+                memberSearchForm.classList.add('d-none');
+
+                renderSelectedBooks();
+                updateSubmitState();
+                barcodeInput.focus();
+            };
+
+            const loadMembers = async (keyword = '', options = {}) => {
+                memberSearchSpinner.classList.remove('d-none');
+                try {
+                    const res = await fetch(`${urls.searchMembers}?keyword=${encodeURIComponent(keyword)}`);
+                    const members = await res.json();
+                    memberSearchHint.textContent = keyword
+                        ? `Kết quả tìm kiếm cho "${keyword}" (${members.length})`
+                        : `Danh sách bạn đọc gợi ý (${members.length})`;
+
+                    if (!members || members.length === 0) {
+                        memberSearchResults.innerHTML = `<div class="p-3 text-center small text-secondary">Không tìm thấy bạn đọc phù hợp.</div>`;
+                        return;
+                    }
+
+                    // Nếu nhấn Enter / quét thẻ khớp chính xác mã độc giả hoặc chỉ còn 1 kết quả → tự chọn luôn & nhảy sang quét sách
+                    if (options.autoSelectSingle && keyword) {
+                        const upperKey = keyword.toUpperCase();
+                        const exact = members.find(m => (m.memberCode || '').toUpperCase() === upperKey);
+                        const match = exact || (members.length === 1 ? members[0] : null);
+                        if (match) {
+                            selectMember(match);
+                            return;
+                        }
+                    }
+
+                    memberSearchResults.innerHTML = members.map((m, idx) => {
+                        const st = memberStatusLabel(m.memberStatus);
+                        const quotaText = m.overdueCount > 0
+                            ? `Quá hạn ${m.overdueCount} cuốn`
+                            : `Còn ${m.remainingQuota}/${m.maxActiveLoans}`;
+                        const quotaCls = (m.overdueCount > 0 || m.remainingQuota <= 0)
+                            ? 'text-danger fw-semibold'
+                            : 'text-secondary';
+                        return `
+                            <button type="button" data-member-idx="${idx}"
+                                    class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2 py-2">
+                                <div class="text-start min-w-0">
+                                    <div class="fw-semibold text-dark text-truncate">${escapeHtml(m.fullName)}</div>
+                                    <div class="small text-secondary tabular-nums">
+                                        ${escapeHtml(m.memberCode)} · ${escapeHtml(m.memberTypeName)}
+                                        ${m.phone ? ' · ' + escapeHtml(m.phone) : ''}
+                                    </div>
+                                </div>
+                                <div class="text-end flex-shrink-0">
+                                    <span class="badge ${st.cls} d-block mb-1">${st.text}</span>
+                                    <small class="tabular-nums ${quotaCls}">${quotaText}</small>
+                                </div>
+                            </button>`;
+                    }).join('');
+
+                    memberSearchResults.querySelectorAll('[data-member-idx]').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            const idx = Number(btn.getAttribute('data-member-idx'));
+                            selectMember(members[idx]);
+                        });
+                    });
+                } catch {
+                    memberSearchResults.innerHTML = `<div class="p-3 text-center small text-danger">Lỗi tải danh sách bạn đọc.</div>`;
+                } finally {
+                    memberSearchSpinner.classList.add('d-none');
+                }
+            };
+
+            memberSearchForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                loadMembers(memberSearchInput.value.trim(), { autoSelectSingle: true });
+            });
+
+            memberSearchInput.addEventListener('input', () => {
+                clearTimeout(memberTimer);
+                memberTimer = setTimeout(() => loadMembers(memberSearchInput.value.trim()), 250);
+            });
+
+            changeMemberBtn.addEventListener('click', () => {
+                selectMember(null);
+                memberSearchInput.focus();
+                loadMembers(memberSearchInput.value.trim());
+            });
+
+            // -------- FORM 2: DANH SÁCH SÁCH MƯỢN --------
+            const addBookCopyToList = (copy) => {
+                clearBarcodeFeedback();
+
+                if (selectedBooks.some(x => x.bookCopyId === copy.bookCopyId)) {
+                    showBarcodeFeedback(`Bản sao ${copy.barcode} đã có trong danh sách mượn.`, true);
+                    return false;
+                }
+
+                if (selectedBooks.some(x => x.bookId === copy.bookId)) {
+                    showBarcodeFeedback(`Không thể mượn cùng lúc 2 bản sao của cùng đầu sách "${copy.bookTitle}".`, true);
+                    return false;
+                }
+
+                if (selectedMember && Array.isArray(selectedMember.activeBorrowedBookIds)
+                    && selectedMember.activeBorrowedBookIds.includes(copy.bookId)) {
+                    showBarcodeFeedback(`Bạn đọc đang giữ một bản sao khác của đầu sách "${copy.bookTitle}", không thể mượn trùng.`, true);
+                    return false;
+                }
+
+                if (selectedMember && selectedMember.canBorrow && selectedBooks.length >= selectedMember.remainingQuota) {
+                    showBarcodeFeedback(`Đã đạt hạn mức tối đa (${selectedMember.remainingQuota} cuốn) mà bạn đọc này được phép mượn thêm.`, true);
+                    return false;
+                }
+
+                const defaultDays = selectedMember ? selectedMember.loanPeriodDays : 14;
+                selectedBooks.push({
+                    bookCopyId: copy.bookCopyId,
+                    bookId: copy.bookId,
+                    barcode: copy.barcode,
+                    bookTitle: copy.bookTitle,
+                    locationDisplay: copy.locationDisplay,
+                    copyCondition: copy.copyCondition,
+                    dueAt: computeDefaultDueDateIso(defaultDays),
+                    customDue: false
+                });
+
+                renderSelectedBooks();
+                updateSubmitState();
+                showBarcodeFeedback(`Đã thêm bản sao ${copy.barcode} — "${copy.bookTitle}".`, false);
+                return true;
+            };
+
+            const renderSelectedBooks = () => {
+                if (selectedBooks.length === 0) {
+                    selectedBooksBody.innerHTML = `
+                        <tr id="emptyBooksRow">
+                            <td colspan="5" class="text-center py-4 text-secondary small">
+                                <i class="bi bi-book fs-4 d-block mb-1" aria-hidden="true"></i>
+                                Chưa có bản sao sách nào trong danh sách mượn. Hãy quét mã vạch hoặc chọn từ danh sách bản sao có sẵn ở trên.
+                            </td>
+                        </tr>`;
+                    hiddenItemsContainer.innerHTML = '';
+                    updateQuotaBadge();
+                    return;
+                }
+
+                const minDate = todayIso();
+                selectedBooksBody.innerHTML = selectedBooks.map((item, idx) => `
+                    <tr>
+                        <td class="tabular-nums text-secondary">${idx + 1}</td>
+                        <td class="fw-semibold tabular-nums text-nowrap">${escapeHtml(item.barcode)}</td>
+                        <td>
+                            <div class="fw-semibold text-dark">${escapeHtml(item.bookTitle)}</div>
+                            <div class="small text-secondary">
+                                ${escapeHtml(item.locationDisplay)} · Tình trạng: ${conditionLabel(item.copyCondition)}
+                            </div>
+                        </td>
+                        <td>
+                            <input type="date" class="form-control form-control-sm tabular-nums due-date-input"
+                                   data-idx="${idx}" min="${minDate}" value="${escapeHtml(item.dueAt)}" required />
+                        </td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-sm btn-outline-danger slib-icon-btn remove-book-btn"
+                                    data-idx="${idx}" title="Xóa khỏi danh sách">
+                                <i class="bi bi-trash" aria-hidden="true"></i>
+                            </button>
+                        </td>
+                    </tr>`).join('');
+
+                syncHiddenItemInputs();
+
+                selectedBooksBody.querySelectorAll('.due-date-input').forEach(inp => {
+                    inp.addEventListener('change', () => {
+                        const idx = Number(inp.getAttribute('data-idx'));
+                        selectedBooks[idx].dueAt = inp.value;
+                        selectedBooks[idx].customDue = true;
+                        syncHiddenItemInputs();
+                    });
+                });
+
+                selectedBooksBody.querySelectorAll('.remove-book-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const idx = Number(btn.getAttribute('data-idx'));
+                        selectedBooks.splice(idx, 1);
+                        renderSelectedBooks();
+                        updateSubmitState();
+                    });
+                });
+
+                updateQuotaBadge();
+            };
+
+            const syncHiddenItemInputs = () => {
+                hiddenItemsContainer.innerHTML = selectedBooks.map((item, idx) => `
+                    <input type="hidden" name="Items[${idx}].BookCopyId" value="${item.bookCopyId}" />
+                    <input type="hidden" name="Items[${idx}].DueAt" value="${escapeHtml(item.dueAt)}" />
+                `).join('');
+            };
+
+            const updateQuotaBadge = () => {
+                if (selectedMember) {
+                    const over = selectedBooks.length > selectedMember.remainingQuota;
+                    quotaBadge.textContent = `Đã chọn: ${selectedBooks.length} / ${selectedMember.remainingQuota} cuốn được phép`;
+                    quotaBadge.className = `badge tabular-nums ${over ? 'bg-danger-subtle text-danger-emphasis' : 'bg-primary-subtle text-primary-emphasis'}`;
+                } else {
+                    quotaBadge.textContent = `Đã chọn: ${selectedBooks.length} cuốn`;
+                    quotaBadge.className = 'badge bg-secondary-subtle tabular-nums';
+                }
+            };
+
+            const updateSubmitState = () => {
+                updateQuotaBadge();
+                let errorMsg = '';
+
+                if (!selectedMember) {
+                    errorMsg = 'Vui lòng tìm và chọn bạn đọc ở Form 1 trước khi lập phiếu.';
+                } else if (!selectedMember.canBorrow) {
+                    errorMsg = selectedMember.blockReason || 'Bạn đọc hiện không đủ điều kiện mượn sách.';
+                } else if (selectedBooks.length === 0) {
+                    errorMsg = 'Vui lòng thêm ít nhất 1 bản sao sách vào danh sách mượn ở Form 2.';
+                } else if (selectedBooks.length > selectedMember.remainingQuota) {
+                    errorMsg = `Số sách chọn (${selectedBooks.length}) vượt quá hạn mức còn lại (${selectedMember.remainingQuota} cuốn) của bạn đọc.`;
+                } else if (Array.isArray(selectedMember.activeBorrowedBookIds)) {
+                    const dup = selectedBooks.find(b => selectedMember.activeBorrowedBookIds.includes(b.bookId));
+                    if (dup) {
+                        errorMsg = `Bạn đọc hiện đang mượn một bản sao khác của đầu sách "${dup.bookTitle}". Vui lòng bỏ sách này khỏi danh sách.`;
+                    }
+                }
+
+                const canSubmit = !errorMsg;
+                btnSaveLoan.disabled = !canSubmit;
+                btnSaveAndPrint.disabled = !canSubmit;
+
+                if (errorMsg && (selectedMember || selectedBooks.length > 0)) {
+                    submitValidationAlert.textContent = errorMsg;
+                    submitValidationAlert.classList.remove('d-none');
+                } else {
+                    submitValidationAlert.classList.add('d-none');
+                }
+            };
+
+            barcodeAddForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const code = barcodeInput.value.trim();
+                if (!code) {
+                    showBarcodeFeedback('Vui lòng nhập hoặc quét mã vạch.', true);
+                    return;
+                }
+
+                try {
+                    const res = await fetch(`${urls.lookupBookCopy}?barcode=${encodeURIComponent(code)}`);
+                    const data = await res.json();
+                    if (!data.ok) {
+                        showBarcodeFeedback(data.message || 'Không thể thêm bản sao này.', true);
+                        barcodeInput.select();
+                        return;
+                    }
+
+                    if (addBookCopyToList(data.copy)) {
+                        barcodeInput.value = '';
+                        barcodeInput.focus();
+                    }
+                } catch {
+                    showBarcodeFeedback('Lỗi kết nối khi tra cứu mã vạch.', true);
+                }
+            });
+
+            const loadAvailableCopies = async (keyword = '') => {
+                copySearchSpinner.classList.remove('d-none');
+                try {
+                    const res = await fetch(`${urls.searchAvailableCopies}?keyword=${encodeURIComponent(keyword)}`);
+                    const copies = await res.json();
+                    if (!copies || copies.length === 0) {
+                        availableCopiesList.innerHTML = `<div class="p-2 text-center small text-secondary">Không có bản sao sẵn sàng nào phù hợp.</div>`;
+                        return;
+                    }
+
+                    availableCopiesList.innerHTML = copies.map((c, idx) => `
+                        <div class="list-group-item d-flex justify-content-between align-items-center gap-2 py-2">
+                            <div class="min-w-0">
+                                <div class="fw-semibold text-dark small text-truncate">${escapeHtml(c.bookTitle)}</div>
+                                <div class="small text-secondary tabular-nums">
+                                    <strong>${escapeHtml(c.barcode)}</strong> · ${escapeHtml(c.locationDisplay)} · ${conditionLabel(c.copyCondition)}
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-primary flex-shrink-0 pick-copy-btn" data-copy-idx="${idx}">
+                                <i class="bi bi-plus-lg" aria-hidden="true"></i> Thêm
+                            </button>
+                        </div>`).join('');
+
+                    availableCopiesList.querySelectorAll('.pick-copy-btn').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            const idx = Number(btn.getAttribute('data-copy-idx'));
+                            addBookCopyToList(copies[idx]);
+                        });
+                    });
+                } catch {
+                    availableCopiesList.innerHTML = `<div class="p-2 text-center small text-danger">Lỗi tải danh sách bản sao.</div>`;
+                } finally {
+                    copySearchSpinner.classList.add('d-none');
+                }
+            };
+
+            copySearchBtn.addEventListener('click', () => loadAvailableCopies(copySearchInput.value.trim()));
+            copySearchInput.addEventListener('input', () => {
+                clearTimeout(copyTimer);
+                copyTimer = setTimeout(() => loadAvailableCopies(copySearchInput.value.trim()), 250);
+            });
+            copySearchInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    loadAvailableCopies(copySearchInput.value.trim());
+                }
+            });
+
+            createLoanForm.addEventListener('submit', (e) => {
+                syncHiddenItemInputs();
+                if (!selectedMember || !selectedMember.canBorrow || selectedBooks.length === 0) {
+                    e.preventDefault();
+                    updateSubmitState();
+                }
+            });
+
+            // Khởi tạo ban đầu
+            if (initialMember) {
+                selectMember(initialMember);
+            } else {
+                loadMembers('');
+            }
+            loadAvailableCopies('');
+            updateSubmitState();
+        })();
+    </script>
+}

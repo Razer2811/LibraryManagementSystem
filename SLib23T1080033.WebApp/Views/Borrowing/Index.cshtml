@@ -1,129 +1,355 @@
+@model SLib23T1080033.Models.DTOs.LoanPageDTO
+@using SLib23T1080033.Models.Constant
+
 @{
+    ViewData["Title"] = "Quản lý mượn sách";
     ViewBag.Title = "Quản lý mượn sách";
-    ViewBag.Description = "Theo dõi các lượt mượn, thời hạn trả và tình trạng lưu thông tài liệu.";
+    ViewBag.Description = "Theo dõi danh sách phiếu mượn, lọc phiếu đang mượn, xem chi tiết và in phiếu mượn sách.";
+
+    var currentStatus = ViewBag.Status as string;
+    var currentKeyword = ViewBag.Keyword as string;
+    var onlyOverdue = ViewBag.OnlyOverdue is true;
+
+    bool IsAllTab() => string.IsNullOrWhiteSpace(currentStatus) && !onlyOverdue;
+    bool IsActiveTab() => string.Equals(currentStatus, DatabaseConstant.LOANS_LOANSTATUS_ACTIVE, StringComparison.OrdinalIgnoreCase) && !onlyOverdue;
+    bool IsCompletedTab() => string.Equals(currentStatus, DatabaseConstant.LOANS_LOANSTATUS_COMPLETED, StringComparison.OrdinalIgnoreCase) && !onlyOverdue;
+
+    string LoanStatusLabel(string status) => status switch
+    {
+        DatabaseConstant.LOANS_LOANSTATUS_ACTIVE => "Đang mượn",
+        DatabaseConstant.LOANS_LOANSTATUS_COMPLETED => "Đã hoàn tất",
+        DatabaseConstant.LOANS_LOANSTATUS_CANCELLED => "Đã hủy",
+        _ => status
+    };
+
+    string LoanStatusBadge(string status, bool hasOverdue) => status switch
+    {
+        DatabaseConstant.LOANS_LOANSTATUS_ACTIVE when hasOverdue => "bg-danger-subtle",
+        DatabaseConstant.LOANS_LOANSTATUS_ACTIVE => "bg-primary-subtle",
+        DatabaseConstant.LOANS_LOANSTATUS_COMPLETED => "bg-success-subtle",
+        _ => "bg-secondary-subtle"
+    };
 }
 
-<div class="container-fluid editorial-page">
-    <section class="editorial-hero" aria-labelledby="borrowing-hero-title">
-        <div>
-            <p class="editorial-kicker">Lưu thông · Mượn sách</p>
-            <h2 id="borrowing-hero-title" class="editorial-title">Một cuốn sách chỉ thật sự sống khi được chuyền tay.</h2>
-            <p class="editorial-lede">
-                Theo dõi các lượt mượn rõ ràng, kiểm soát hạn trả kịp thời và hỗ trợ độc giả nhanh chóng ngay tại quầy.
-            </p>
-            <div class="editorial-actions">
-                <a class="btn btn-primary" href="#borrowing-list">
-                    <i class="bi bi-journal-plus" aria-hidden="true"></i>Tạo lượt mượn
-                </a>
-                <a class="btn btn-outline-secondary" href="#borrowing-list">
-                    <i class="bi bi-clock-history" aria-hidden="true"></i>Lịch sử mượn
-                </a>
-            </div>
+<div class="container-fluid">
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle me-2" aria-hidden="true"></i>@successMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
         </div>
-        <div class="editorial-note">
-            <strong>Luân chuyển là nhịp thở của kho sách.</strong>
-            Mỗi lượt mượn được ghi nhận đầy đủ mã độc giả, mã vạch bản sao và hạn trả để quá trình đối chiếu luôn nhẹ nhàng.
+    }
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-circle me-2" aria-hidden="true"></i>@errorMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
         </div>
-    </section>
+    }
 
-    <section id="borrowing-list" aria-label="Danh sách lượt mượn">
-        <div class="row g-4">
-            <div class="col-lg-8">
-                <div class="card">
-                    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                        <div>
-                            <h3 class="card-title">Đang được mượn</h3>
-                            <small class="text-secondary">Dữ liệu minh họa cho quy trình lưu thông</small>
-                        </div>
-                        <span class="badge bg-primary-subtle">Circulation</span>
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+            <a asp-action="Index" asp-route-keyword="@currentKeyword"
+               class="text-decoration-none d-block h-100">
+                <div class="editorial-stat-card h-100 @(IsAllTab() ? "border-primary" : "")">
+                    <div>
+                        <strong class="tabular-nums">@Model.AllLoansCount</strong>
+                        <span>Tất cả phiếu mượn</span>
                     </div>
-                    <div class="card-body p-0">
-                        <div class="table-responsive">
-                            <table class="table table-hover align-middle mb-0">
-                                <thead>
-                                    <tr>
-                                        <th>Độc giả</th>
-                                        <th>Tài liệu</th>
-                                        <th>Hạn trả</th>
-                                        <th>Trạng thái</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr>
-                                        <td>
-                                            <div class="fw-semibold text-dark">Nguyễn An</div>
-                                            <small class="text-secondary tabular-nums">Mã TV-001</small>
-                                        </td>
-                                        <td>Những mùa đọc</td>
-                                        <td class="tabular-nums text-nowrap">12/06/2026</td>
-                                        <td>
-                                            <span class="badge bg-primary-subtle">
-                                                <span class="slib-status-dot" aria-hidden="true"></span>Đang mượn
-                                            </span>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td>
-                                            <div class="fw-semibold text-dark">Lê Hà</div>
-                                            <small class="text-secondary tabular-nums">Mã TV-014</small>
-                                        </td>
-                                        <td>Design of Everyday Things</td>
-                                        <td class="tabular-nums text-nowrap">16/06/2026</td>
-                                        <td>
-                                            <span class="badge bg-warning-subtle">
-                                                <span class="slib-status-dot" aria-hidden="true"></span>Sắp đến hạn
-                                            </span>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td>
-                                            <div class="fw-semibold text-dark">Trần Minh</div>
-                                            <small class="text-secondary tabular-nums">Mã TV-028</small>
-                                        </td>
-                                        <td>Lịch sử thế giới</td>
-                                        <td class="tabular-nums text-nowrap">18/06/2026</td>
-                                        <td>
-                                            <span class="badge bg-primary-subtle">
-                                                <span class="slib-status-dot" aria-hidden="true"></span>Đang mượn
-                                            </span>
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
+                    <span class="slib-header-icon" aria-hidden="true"><i class="bi bi-journals"></i></span>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a asp-action="Index" asp-route-status="@DatabaseConstant.LOANS_LOANSTATUS_ACTIVE" asp-route-keyword="@currentKeyword"
+               class="text-decoration-none d-block h-100">
+                <div class="editorial-stat-card h-100 @(IsActiveTab() ? "border-primary" : "")">
+                    <div>
+                        <strong class="tabular-nums">@Model.ActiveLoansCount</strong>
+                        <span>Phiếu đang mượn</span>
                     </div>
+                    <span class="slib-header-icon warm" aria-hidden="true"><i class="bi bi-journal-arrow-up"></i></span>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a asp-action="Index" asp-route-onlyOverdue="true" asp-route-keyword="@currentKeyword"
+               class="text-decoration-none d-block h-100">
+                <div class="editorial-stat-card h-100 @(onlyOverdue ? "border-danger" : "")">
+                    <div>
+                        <strong class="tabular-nums @(Model.OverdueItemsCount > 0 ? "text-danger" : "")">@Model.OverdueItemsCount</strong>
+                        <span>Bản sao quá hạn</span>
+                    </div>
+                    <span class="slib-header-icon" aria-hidden="true"><i class="bi bi-exclamation-triangle"></i></span>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a asp-action="Index" asp-route-status="@DatabaseConstant.LOANS_LOANSTATUS_COMPLETED" asp-route-keyword="@currentKeyword"
+               class="text-decoration-none d-block h-100">
+                <div class="editorial-stat-card h-100 @(IsCompletedTab() ? "border-primary" : "")">
+                    <div>
+                        <strong class="tabular-nums">@Model.CompletedLoansCount</strong>
+                        <span>Phiếu đã hoàn tất</span>
+                    </div>
+                    <span class="slib-header-icon" aria-hidden="true"><i class="bi bi-check2-circle"></i></span>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <section class="card" aria-label="Danh sách phiếu mượn">
+        <div class="card-header">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <ul class="nav nav-pills nav-sm gap-1" role="tablist">
+                    <li class="nav-item">
+                        <a asp-action="Index" asp-route-keyword="@currentKeyword"
+                           class="nav-link py-1 px-3 @(IsAllTab() ? "active" : "")">
+                            Tất cả <span class="badge bg-secondary-subtle text-dark ms-1 tabular-nums">@Model.AllLoansCount</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-action="Index" asp-route-status="@DatabaseConstant.LOANS_LOANSTATUS_ACTIVE" asp-route-keyword="@currentKeyword"
+                           class="nav-link py-1 px-3 @(IsActiveTab() ? "active" : "")">
+                            Đang mượn <span class="badge bg-primary-subtle text-dark ms-1 tabular-nums">@Model.ActiveLoansCount</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-action="Index" asp-route-onlyOverdue="true" asp-route-keyword="@currentKeyword"
+                           class="nav-link py-1 px-3 @(onlyOverdue ? "active" : "")">
+                            Quá hạn
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-action="Index" asp-route-status="@DatabaseConstant.LOANS_LOANSTATUS_COMPLETED" asp-route-keyword="@currentKeyword"
+                           class="nav-link py-1 px-3 @(IsCompletedTab() ? "active" : "")">
+                            Hoàn tất
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <a asp-action="PrintList"
+                       asp-route-status="@currentStatus"
+                       asp-route-keyword="@currentKeyword"
+                       asp-route-onlyOverdue="@onlyOverdue"
+                       target="_blank"
+                       class="btn btn-outline-secondary">
+                        <i class="bi bi-printer me-1" aria-hidden="true"></i>In danh sách phiếu
+                    </a>
+                    <a asp-action="Create" class="btn btn-primary">
+                        <i class="bi bi-journal-plus me-1" aria-hidden="true"></i>Lập phiếu mượn
+                    </a>
                 </div>
             </div>
 
-            <div class="col-lg-4">
-                <div class="card h-100">
-                    <div class="card-header">
-                        <h3 class="card-title">
-                            <span class="slib-header-icon warm" aria-hidden="true"><i class="bi bi-activity"></i></span>
-                            Nhịp vận hành
-                        </h3>
-                    </div>
-                    <div class="card-body d-flex flex-column gap-3">
-                        <p class="small text-secondary mb-1">
-                            Các chỉ số thực tế sẽ tự động cập nhật khi module mượn sách được kết nối dữ liệu.
-                        </p>
-                        <div class="editorial-stat-card">
-                            <div>
-                                <strong class="tabular-nums">—</strong>
-                                <span>Đang mượn</span>
-                            </div>
-                            <span class="slib-header-icon" aria-hidden="true"><i class="bi bi-journal-arrow-up"></i></span>
-                        </div>
-                        <div class="editorial-stat-card">
-                            <div>
-                                <strong class="tabular-nums">—</strong>
-                                <span>Sắp đến hạn trả</span>
-                            </div>
-                            <span class="slib-header-icon warm" aria-hidden="true"><i class="bi bi-calendar-event"></i></span>
-                        </div>
+            <form asp-action="Index" method="get" class="row g-2 align-items-end">
+                <div class="col-12 col-md-5">
+                    <label for="loanSearch" class="form-label small text-secondary mb-1">Tìm kiếm phiếu mượn</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+                        <input id="loanSearch" type="search" name="keyword" value="@currentKeyword" class="form-control"
+                               placeholder="Mã phiếu, mã/tên độc giả, mã vạch hoặc nhan đề sách..." />
                     </div>
                 </div>
+                <div class="col-12 col-sm-6 col-md-3">
+                    <label for="loanStatusFilter" class="form-label small text-secondary mb-1">Trạng thái phiếu</label>
+                    <select id="loanStatusFilter" name="status" class="form-select">
+                        <option value="">Tất cả trạng thái</option>
+                        @foreach (var st in new[]
+                        {
+                            (DatabaseConstant.LOANS_LOANSTATUS_ACTIVE, "Đang mượn"),
+                            (DatabaseConstant.LOANS_LOANSTATUS_COMPLETED, "Đã hoàn tất"),
+                            (DatabaseConstant.LOANS_LOANSTATUS_CANCELLED, "Đã hủy")
+                        })
+                        {
+                            <option value="@st.Item1" selected="@(string.Equals(currentStatus, st.Item1, StringComparison.OrdinalIgnoreCase))">@st.Item2</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12 col-sm-6 col-md-2">
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="onlyOverdueCheck" name="onlyOverdue" value="true" checked="@onlyOverdue" />
+                        <label class="form-check-label small" for="onlyOverdueCheck">Chỉ phiếu quá hạn</label>
+                    </div>
+                </div>
+                <div class="col-12 col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-outline-secondary flex-grow-1">
+                        <i class="bi bi-funnel" aria-hidden="true"></i>Lọc
+                    </button>
+                    <a asp-action="Index" class="btn btn-outline-secondary slib-icon-btn" title="Xóa bộ lọc" aria-label="Xóa bộ lọc">
+                        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Mã phiếu</th>
+                            <th scope="col">Độc giả</th>
+                            <th scope="col">Ngày mượn</th>
+                            <th scope="col">Hạn trả gần nhất</th>
+                            <th scope="col">Sách mượn</th>
+                            <th scope="col">Nhân viên</th>
+                            <th scope="col">Trạng thái</th>
+                            <th scope="col" class="text-end">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Items.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="8" class="p-0">
+                                    <div class="slib-empty-state">
+                                        <span class="slib-empty-icon" aria-hidden="true"><i class="bi bi-journal-text"></i></span>
+                                        <h4>Không có phiếu mượn nào phù hợp</h4>
+                                        <p>Hãy thay đổi bộ lọc hoặc bấm "Lập phiếu mượn" để tạo phiếu mượn sách mới.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                        @foreach (var loan in Model.Items)
+                        {
+                            var isOverdue = loan.IsActive && loan.HasOverdueItems;
+                            <tr>
+                                <td class="text-nowrap">
+                                    <a asp-action="Details" asp-route-id="@loan.LoanId" class="fw-bold text-decoration-none tabular-nums">
+                                        @loan.LoanCode
+                                    </a>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold text-dark">@loan.MemberFullName</div>
+                                    <small class="text-secondary tabular-nums">@loan.MemberCode · @loan.MemberTypeName</small>
+                                </td>
+                                <td class="tabular-nums text-nowrap">
+                                    @loan.BorrowedAt.ToString("dd/MM/yyyy")
+                                    <div class="small text-secondary">@loan.BorrowedAt.ToString("HH:mm")</div>
+                                </td>
+                                <td class="tabular-nums text-nowrap">
+                                    @if (loan.NearestDueAt.HasValue)
+                                    {
+                                        <span class="@(isOverdue ? "text-danger fw-semibold" : "")">
+                                            @loan.NearestDueAt.Value.ToString("dd/MM/yyyy")
+                                        </span>
+                                        if (isOverdue)
+                                        {
+                                            <div class="small text-danger">Quá hạn (@loan.OverdueItemsCount cuốn)</div>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="text-secondary">—</span>
+                                    }
+                                </td>
+                                <td class="tabular-nums text-nowrap">
+                                    @if (loan.LoanStatus == DatabaseConstant.LOANS_LOANSTATUS_CANCELLED)
+                                    {
+                                        <span class="text-secondary">Đã hủy</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="fw-semibold">@loan.BorrowedItemsCount</span><span class="text-secondary"> / @loan.TotalItems đang mượn</span>
+                                        if (loan.LostItemsCount > 0)
+                                        {
+                                            <div class="small text-danger">Mất: @loan.LostItemsCount</div>
+                                        }
+                                    }
+                                </td>
+                                <td class="text-secondary">
+                                    @(string.IsNullOrWhiteSpace(loan.EmployeeName) ? "—" : loan.EmployeeName)
+                                </td>
+                                <td>
+                                    <span class="badge @LoanStatusBadge(loan.LoanStatus, isOverdue)">
+                                        <span class="slib-status-dot" aria-hidden="true"></span>
+                                        @(isOverdue ? "Đang mượn · Quá hạn" : LoanStatusLabel(loan.LoanStatus))
+                                    </span>
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <div class="d-inline-flex gap-1">
+                                        <a asp-action="Details" asp-route-id="@loan.LoanId"
+                                           class="btn btn-sm btn-outline-primary"
+                                           title="Xem chi tiết phiếu mượn">
+                                            <i class="bi bi-eye me-1" aria-hidden="true"></i>Chi tiết
+                                        </a>
+                                        <a asp-action="Print" asp-route-id="@loan.LoanId" target="_blank"
+                                           class="btn btn-sm btn-outline-secondary slib-icon-btn"
+                                           title="In phiếu mượn @loan.LoanCode"
+                                           aria-label="In phiếu mượn @loan.LoanCode">
+                                            <i class="bi bi-printer" aria-hidden="true"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
             </div>
         </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <div class="card-footer slib-pagination-footer">
+                <small class="text-secondary">
+                    Hiển thị <strong>@Model.Items.Count</strong> / @Model.TotalCount phiếu · Trang <strong>@Model.Page</strong> / @Model.TotalPages
+                </small>
+                <nav aria-label="Phân trang phiếu mượn">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                            @if (Model.Page <= 1)
+                            {
+                                <span class="page-link"><i class="bi bi-chevron-left" aria-hidden="true"></i></span>
+                            }
+                            else
+                            {
+                                <a class="page-link" asp-action="Index"
+                                   asp-route-status="@currentStatus"
+                                   asp-route-keyword="@currentKeyword"
+                                   asp-route-onlyOverdue="@onlyOverdue"
+                                   asp-route-page="@(Model.Page - 1)"
+                                   asp-route-pageSize="@Model.PageSize"
+                                   aria-label="Trang trước">
+                                    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                                </a>
+                            }
+                        </li>
+
+                        @for (var p = Math.Max(1, Model.Page - 2); p <= Math.Min(Model.TotalPages, Model.Page + 2); p++)
+                        {
+                            <li class="page-item @(p == Model.Page ? "active" : "")">
+                                <a class="page-link" asp-action="Index"
+                                   asp-route-status="@currentStatus"
+                                   asp-route-keyword="@currentKeyword"
+                                   asp-route-onlyOverdue="@onlyOverdue"
+                                   asp-route-page="@p"
+                                   asp-route-pageSize="@Model.PageSize">@p</a>
+                            </li>
+                        }
+
+                        <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                            @if (Model.Page >= Model.TotalPages)
+                            {
+                                <span class="page-link"><i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+                            }
+                            else
+                            {
+                                <a class="page-link" asp-action="Index"
+                                   asp-route-status="@currentStatus"
+                                   asp-route-keyword="@currentKeyword"
+                                   asp-route-onlyOverdue="@onlyOverdue"
+                                   asp-route-page="@(Model.Page + 1)"
+                                   asp-route-pageSize="@Model.PageSize"
+                                   aria-label="Trang sau">
+                                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                                </a>
+                            }
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        }
     </section>
 </div>

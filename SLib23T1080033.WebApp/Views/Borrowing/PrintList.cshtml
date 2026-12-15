@@ -1,0 +1,209 @@
+@model IReadOnlyList<SLib23T1080033.Models.DTOs.LoanDTO>
+@using SLib23T1080033.Models.Constant
+
+@{
+    Layout = null;
+    var currentStatus = ViewBag.Status as string;
+    var currentKeyword = ViewBag.Keyword as string;
+    var onlyOverdue = ViewBag.OnlyOverdue is true;
+    var printedBy = ViewBag.PrintedBy as string ?? "Thủ thư";
+
+    string FilterSummary()
+    {
+        var parts = new List<string>();
+        if (onlyOverdue)
+            parts.Add("Phiếu có sách quá hạn");
+        else if (string.Equals(currentStatus, DatabaseConstant.LOANS_LOANSTATUS_ACTIVE, StringComparison.OrdinalIgnoreCase))
+            parts.Add("Đang mượn");
+        else if (string.Equals(currentStatus, DatabaseConstant.LOANS_LOANSTATUS_COMPLETED, StringComparison.OrdinalIgnoreCase))
+            parts.Add("Đã hoàn tất");
+        else if (string.Equals(currentStatus, DatabaseConstant.LOANS_LOANSTATUS_CANCELLED, StringComparison.OrdinalIgnoreCase))
+            parts.Add("Đã hủy");
+        else
+            parts.Add("Tất cả phiếu mượn");
+
+        if (!string.IsNullOrWhiteSpace(currentKeyword))
+            parts.Add($"Từ khóa: \"{currentKeyword}\"");
+
+        return string.Join(" · ", parts);
+    }
+
+    string LoanStatusLabel(string status) => status switch
+    {
+        DatabaseConstant.LOANS_LOANSTATUS_ACTIVE => "Đang mượn",
+        DatabaseConstant.LOANS_LOANSTATUS_COMPLETED => "Hoàn tất",
+        DatabaseConstant.LOANS_LOANSTATUS_CANCELLED => "Đã hủy",
+        _ => status
+    };
+
+    var totalBorrowedBooks = Model.Sum(x => x.BorrowedItemsCount);
+    var totalBooks = Model.Sum(x => x.TotalItems);
+}
+
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>In danh sách phiếu mượn</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/lib/adminlte/css/adminlte.css" />
+    <style>
+        body {
+            background: #f1f5f9;
+            color: #0f172a;
+            font-family: "Inter", system-ui, -apple-system, sans-serif;
+            margin: 0;
+        }
+
+        .print-toolbar {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 0.75rem 1.25rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .print-sheet {
+            max-width: 277mm;
+            margin: 1.5rem auto;
+            padding: 14mm;
+            background: #ffffff;
+            border-radius: 0.5rem;
+            box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
+        }
+
+        .report-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        .report-table th,
+        .report-table td {
+            border: 1px solid #cbd5e1;
+            padding: 0.45rem 0.6rem;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        .report-table th {
+            background: #f8fafc;
+            font-weight: 600;
+        }
+
+        @@media print {
+            @@page {
+                size: A4 landscape;
+                margin: 10mm;
+            }
+
+            body {
+                background: #ffffff;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .print-sheet {
+                max-width: none;
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+                border-radius: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="print-toolbar no-print">
+        <div>
+            <div class="fw-bold">Danh sách phiếu mượn sách</div>
+            <div class="small text-secondary">@FilterSummary() · @Model.Count phiếu</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="Index"
+               asp-route-status="@currentStatus"
+               asp-route-keyword="@currentKeyword"
+               asp-route-onlyOverdue="@onlyOverdue"
+               class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Quay lại
+            </a>
+            <button type="button" onclick="window.print()" class="btn btn-sm btn-primary" disabled="@(Model.Count == 0)">
+                <i class="bi bi-printer me-1" aria-hidden="true"></i>In danh sách
+            </button>
+        </div>
+    </header>
+
+    <main class="print-sheet">
+        <div class="d-flex justify-content-between align-items-start border-bottom border-dark pb-3 mb-3">
+            <div>
+                <div class="small fw-bold text-uppercase text-secondary">Hệ thống quản lý thư viện SLib</div>
+                <h1 class="h4 fw-bold mb-1 mt-1">DANH SÁCH PHIẾU MƯỢN SÁCH</h1>
+                <div class="small text-secondary">Phạm vi lọc: <strong>@FilterSummary()</strong></div>
+            </div>
+            <div class="text-end small text-secondary">
+                <div>Ngày in: <strong>@DateTime.Now.ToString("dd/MM/yyyy HH:mm")</strong></div>
+                <div>Người lập báo cáo: <strong>@printedBy</strong></div>
+                <div>Tổng phiếu: <strong>@Model.Count</strong> · Đang mượn: <strong>@totalBorrowedBooks / @totalBooks</strong> bản sao</div>
+            </div>
+        </div>
+
+        @if (Model.Count == 0)
+        {
+            <div class="text-center py-5 text-secondary">Không có phiếu mượn nào trong phạm vi lọc này.</div>
+        }
+        else
+        {
+            <table class="report-table">
+                <thead>
+                    <tr>
+                        <th style="width: 40px; text-align: center;">STT</th>
+                        <th style="width: 105px;">Mã phiếu</th>
+                        <th>Độc giả</th>
+                        <th style="width: 115px;">Ngày mượn</th>
+                        <th style="width: 105px;">Hạn trả gần nhất</th>
+                        <th style="width: 105px; text-align: center;">Đang mượn / Tổng</th>
+                        <th style="width: 130px;">Nhân viên lập</th>
+                        <th style="width: 105px;">Trạng thái</th>
+                        <th>Ghi chú</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < Model.Count; i++)
+                    {
+                        var loan = Model[i];
+                        <tr>
+                            <td style="text-align: center;">@(i + 1)</td>
+                            <td style="font-family: ui-monospace, Consolas, monospace; font-weight: 600;">@loan.LoanCode</td>
+                            <td>
+                                <div class="fw-semibold">@loan.MemberFullName</div>
+                                <div class="small text-secondary">@loan.MemberCode · @loan.MemberTypeName</div>
+                            </td>
+                            <td>@loan.BorrowedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>
+                                @(loan.NearestDueAt.HasValue ? loan.NearestDueAt.Value.ToString("dd/MM/yyyy") : "—")
+                                @if (loan.IsActive && loan.HasOverdueItems)
+                                {
+                                    <div class="small text-danger fw-semibold">Quá hạn (@loan.OverdueItemsCount)</div>
+                                }
+                            </td>
+                            <td style="text-align: center;">@loan.BorrowedItemsCount / @loan.TotalItems</td>
+                            <td>@(string.IsNullOrWhiteSpace(loan.EmployeeName) ? "—" : loan.EmployeeName)</td>
+                            <td>@LoanStatusLabel(loan.LoanStatus)</td>
+                            <td>@(string.IsNullOrWhiteSpace(loan.Notes) ? "" : loan.Notes)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </main>
+</body>
+</html>

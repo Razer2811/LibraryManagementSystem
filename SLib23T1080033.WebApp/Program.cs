@@ -73,6 +73,10 @@ builder.Services.AddScoped<BookService>();
 builder.Services.AddScoped<IBookCopyRepository, BookCopyRepository>();
 builder.Services.AddScoped<BookCopyService>();
 
+// Đăng ký LoanRepository và LoanService (Nghiệp vụ Mượn & Trả sách)
+builder.Services.AddScoped<ILoanRepository, LoanRepository>();
+builder.Services.AddScoped<LoanService>();
+
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())

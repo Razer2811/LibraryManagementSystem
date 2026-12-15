@@ -1,0 +1,309 @@
+@model SLib23T1080033.Models.DTOs.LoanDetailDTO
+@using SLib23T1080033.Models.Constant
+@using SLib23T1080033.WebApp.Application
+
+@{
+    Layout = null;
+    var loan = Model.Loan;
+    var items = Model.Items;
+
+    string LoanStatusLabel(string status) => status switch
+    {
+        DatabaseConstant.LOANS_LOANSTATUS_ACTIVE => "Đang mượn",
+        DatabaseConstant.LOANS_LOANSTATUS_COMPLETED => "Đã hoàn tất",
+        DatabaseConstant.LOANS_LOANSTATUS_CANCELLED => "Đã hủy",
+        _ => status
+    };
+
+    string ItemStatusLabel(string status) => status switch
+    {
+        DatabaseConstant.LOANITEMS_ITEMSTATUS_BORROWED => "Đang mượn",
+        DatabaseConstant.LOANITEMS_ITEMSTATUS_RETURNED => "Đã trả",
+        DatabaseConstant.LOANITEMS_ITEMSTATUS_LOST => "Báo mất",
+        _ => status
+    };
+}
+
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Phiếu mượn sách — @loan.LoanCode</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/lib/adminlte/css/adminlte.css" />
+    <style>
+        body {
+            background: #f1f5f9;
+            color: #0f172a;
+            font-family: "Inter", system-ui, -apple-system, sans-serif;
+            margin: 0;
+        }
+
+        .print-toolbar {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 0.75rem 1.25rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .print-sheet {
+            max-width: 210mm;
+            margin: 1.5rem auto;
+            padding: 16mm;
+            background: #ffffff;
+            border-radius: 0.5rem;
+            box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
+        }
+
+        .slip-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+            border-bottom: 2px solid #0f172a;
+            padding-bottom: 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .slib-barcode-svg {
+            width: 190px;
+            height: 44px;
+            display: block;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+            font-size: 0.9rem;
+        }
+
+        .info-box {
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 0.75rem 1rem;
+        }
+
+        .info-box h3 {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #475569;
+            margin: 0 0 0.5rem 0;
+            font-weight: 700;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .info-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .slip-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .slip-table th,
+        .slip-table td {
+            border: 1px solid #cbd5e1;
+            padding: 0.5rem 0.65rem;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        .slip-table th {
+            background: #f8fafc;
+            font-weight: 600;
+        }
+
+        .signature-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 2rem;
+            margin-top: 2rem;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        .signature-space {
+            height: 70px;
+        }
+
+        @@media print {
+            @@page {
+                size: A4 portrait;
+                margin: 12mm;
+            }
+
+            body {
+                background: #ffffff;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .print-sheet {
+                max-width: none;
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+                border-radius: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="print-toolbar no-print">
+        <div>
+            <div class="fw-bold">Phiếu mượn sách · @loan.LoanCode</div>
+            <div class="small text-secondary">Độc giả: @loan.MemberFullName (@loan.MemberCode) · @items.Count bản sao</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Details" asp-route-id="@loan.LoanId" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Chi tiết phiếu
+            </a>
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">
+                Danh sách phiếu
+            </a>
+            <button type="button" onclick="window.print()" class="btn btn-sm btn-primary">
+                <i class="bi bi-printer me-1" aria-hidden="true"></i>In phiếu mượn
+            </button>
+        </div>
+    </header>
+
+    <main class="print-sheet">
+        <div class="slip-header">
+            <div>
+                <div class="small fw-bold text-uppercase text-secondary">Hệ thống quản lý thư viện SLib</div>
+                <h1 class="h4 fw-bold mb-1 mt-1">PHIẾU MƯỢN TÀI LIỆU</h1>
+                <div class="small text-secondary">Ngày in: @DateTime.Now.ToString("dd/MM/yyyy HH:mm")</div>
+            </div>
+            <div class="text-end">
+                @Html.Raw(Code128SvgGenerator.RenderSvg(loan.LoanCode, 44))
+                <div class="fw-bold mt-1" style="font-family: ui-monospace, Consolas, monospace; letter-spacing: 0.06em;">
+                    @loan.LoanCode
+                </div>
+            </div>
+        </div>
+
+        <div class="info-grid">
+            <div class="info-box">
+                <h3>Thông tin bạn đọc</h3>
+                <div class="info-row">
+                    <span class="text-secondary">Họ và tên:</span>
+                    <strong>@loan.MemberFullName</strong>
+                </div>
+                <div class="info-row">
+                    <span class="text-secondary">Mã độc giả:</span>
+                    <strong>@loan.MemberCode</strong>
+                </div>
+                <div class="info-row">
+                    <span class="text-secondary">Loại độc giả:</span>
+                    <span>@loan.MemberTypeName</span>
+                </div>
+                <div class="info-row">
+                    <span class="text-secondary">Liên hệ:</span>
+                    <span>@(loan.MemberPhone ?? loan.MemberEmail ?? "—")</span>
+                </div>
+            </div>
+
+            <div class="info-box">
+                <h3>Thông tin phiếu mượn</h3>
+                <div class="info-row">
+                    <span class="text-secondary">Mã phiếu:</span>
+                    <strong>@loan.LoanCode</strong>
+                </div>
+                <div class="info-row">
+                    <span class="text-secondary">Ngày mượn:</span>
+                    <span>@loan.BorrowedAt.ToString("dd/MM/yyyy HH:mm")</span>
+                </div>
+                <div class="info-row">
+                    <span class="text-secondary">Nhân viên lập:</span>
+                    <span>@(string.IsNullOrWhiteSpace(loan.EmployeeName) ? "—" : loan.EmployeeName)</span>
+                </div>
+                <div class="info-row">
+                    <span class="text-secondary">Trạng thái:</span>
+                    <strong>@LoanStatusLabel(loan.LoanStatus)</strong>
+                </div>
+            </div>
+        </div>
+
+        <table class="slip-table">
+            <thead>
+                <tr>
+                    <th style="width: 40px; text-align: center;">STT</th>
+                    <th style="width: 145px;">Mã vạch</th>
+                    <th>Nhan đề tài liệu</th>
+                    <th style="width: 120px;">Vị trí kệ</th>
+                    <th style="width: 95px;">Hạn trả</th>
+                    <th style="width: 90px;">Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (var i = 0; i < items.Count; i++)
+                {
+                    var item = items[i];
+                    <tr>
+                        <td style="text-align: center;">@(i + 1)</td>
+                        <td style="font-family: ui-monospace, Consolas, monospace; font-weight: 600;">@item.Barcode</td>
+                        <td>
+                            <div class="fw-semibold">@item.BookTitle</div>
+                            @if (!string.IsNullOrWhiteSpace(item.ISBN))
+                            {
+                                <div class="small text-secondary">ISBN: @item.ISBN</div>
+                            }
+                        </td>
+                        <td>@item.LocationDisplay</td>
+                        <td>@item.DueAt.ToString("dd/MM/yyyy")</td>
+                        <td>@ItemStatusLabel(item.ItemStatus)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        @if (!string.IsNullOrWhiteSpace(loan.Notes))
+        {
+            <div class="small mb-3">
+                <strong>Ghi chú:</strong> @loan.Notes
+            </div>
+        }
+
+        <div class="small text-secondary">
+            <strong>Lưu ý cho bạn đọc:</strong> Vui lòng giữ gìn tài liệu cẩn thận và hoàn trả đúng hạn. Khi trả sách, xuất trình phiếu mượn hoặc mã vạch trên cuốn sách tại quầy thư viện.
+        </div>
+
+        <div class="signature-grid">
+            <div>
+                <div class="fw-semibold">Người lập phiếu (Thủ thư)</div>
+                <div class="small text-secondary">(Ký và ghi rõ họ tên)</div>
+                <div class="signature-space"></div>
+                <div class="fw-semibold">@(string.IsNullOrWhiteSpace(loan.EmployeeName) ? "" : loan.EmployeeName)</div>
+            </div>
+            <div>
+                <div class="fw-semibold">Bạn đọc mượn sách</div>
+                <div class="small text-secondary">(Ký và ghi rõ họ tên)</div>
+                <div class="signature-space"></div>
+                <div class="fw-semibold">@loan.MemberFullName</div>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

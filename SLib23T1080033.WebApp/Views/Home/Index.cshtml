@@ -1,3 +1,5 @@
+@model SLib23T1080033.Models.DTOs.DashboardSummaryDTO
+
 @{
     ViewData["Title"] = "Tổng quan";
     ViewBag.HidePageHeader = true;
@@ -11,18 +13,134 @@
             <p class="library-eyebrow">SLib · Quản trị thư viện nội bộ</p>
             <h1 id="welcome-heading">Xin chào, @displayName</h1>
             <p>
-                Truy cập nhanh các khu vực quản lý đầu sách, độc giả, lưu thông mượn trả và danh mục dữ liệu hệ thống.
+                Hôm nay thư viện ghi nhận <strong class="tabular-nums">@Model.BorrowedTodayCount</strong> lượt mượn mới,
+                <strong class="tabular-nums">@Model.ReturnedTodayCount</strong> bản sao hoàn trả và hiện có
+                <strong class="tabular-nums">@Model.BorrowedItemsCount</strong> bản sao đang lưu thông.
             </p>
         </div>
         <div class="library-welcome-actions">
-            <a asp-controller="Book" asp-action="Index" class="btn btn-welcome-primary">
-                <i class="bi bi-book" aria-hidden="true"></i>Kho đầu sách
+            <a asp-controller="Borrowing" asp-action="Create" class="btn btn-welcome-primary">
+                <i class="bi bi-journal-plus" aria-hidden="true"></i>Lập phiếu mượn
             </a>
-            <a asp-controller="Member" asp-action="Index" class="btn btn-welcome-ghost">
-                <i class="bi bi-person-lines-fill" aria-hidden="true"></i>Độc giả
+            <a asp-controller="Return" asp-action="Index" class="btn btn-welcome-ghost">
+                <i class="bi bi-box-arrow-in-down" aria-hidden="true"></i>Quầy trả sách
             </a>
         </div>
     </section>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+            <a asp-controller="Borrowing" asp-action="Index" asp-route-status="Active" class="text-decoration-none d-block h-100">
+                <div class="editorial-stat-card h-100">
+                    <div>
+                        <strong class="tabular-nums">@Model.BorrowedItemsCount</strong>
+                        <span>Bản sao đang mượn (@Model.ActiveLoansCount phiếu)</span>
+                    </div>
+                    <span class="slib-header-icon warm" aria-hidden="true"><i class="bi bi-journal-arrow-up"></i></span>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a asp-controller="Return" asp-action="Index" asp-route-tab="overdue" class="text-decoration-none d-block h-100">
+                <div class="editorial-stat-card h-100 @(Model.OverdueItemsCount > 0 ? "border-danger" : "")">
+                    <div>
+                        <strong class="tabular-nums @(Model.OverdueItemsCount > 0 ? "text-danger" : "")">@Model.OverdueItemsCount</strong>
+                        <span>Bản sao quá hạn trả</span>
+                    </div>
+                    <span class="slib-header-icon" aria-hidden="true"><i class="bi bi-exclamation-triangle"></i></span>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a asp-controller="Book" asp-action="Index" class="text-decoration-none d-block h-100">
+                <div class="editorial-stat-card h-100">
+                    <div>
+                        <strong class="tabular-nums">@Model.AvailableCopies / @Model.TotalCopies</strong>
+                        <span>Bản sao sẵn sàng (@Model.TotalActiveBooks đầu sách)</span>
+                    </div>
+                    <span class="slib-header-icon" aria-hidden="true"><i class="bi bi-book"></i></span>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a asp-controller="Member" asp-action="Index" class="text-decoration-none d-block h-100">
+                <div class="editorial-stat-card h-100">
+                    <div>
+                        <strong class="tabular-nums">@Model.TotalActiveMembers</strong>
+                        <span>Độc giả đang hoạt động</span>
+                    </div>
+                    <span class="slib-header-icon warm" aria-hidden="true"><i class="bi bi-person-lines-fill"></i></span>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    @if (Model.UrgentItems.Count > 0)
+    {
+        <section class="card mb-4" aria-labelledby="urgent-heading">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h2 id="urgent-heading" class="card-title h6 mb-0">
+                    <i class="bi bi-clock-history text-danger me-2" aria-hidden="true"></i>
+                    Cần theo dõi · Tài liệu quá hạn &amp; sắp đến hạn trả
+                </h2>
+                <a asp-controller="Return" asp-action="Index" asp-route-tab="overdue" class="btn btn-sm btn-outline-secondary">
+                    Xử lý tại Quầy trả sách
+                </a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">Mã vạch</th>
+                                <th scope="col">Nhan đề</th>
+                                <th scope="col">Độc giả</th>
+                                <th scope="col">Mã phiếu</th>
+                                <th scope="col">Hạn trả</th>
+                                <th scope="col" class="text-end">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.UrgentItems)
+                            {
+                                <tr>
+                                    <td class="fw-semibold tabular-nums text-nowrap">@item.Barcode</td>
+                                    <td>@item.BookTitle</td>
+                                    <td>
+                                        <span class="fw-medium">@item.MemberFullName</span>
+                                        <small class="text-secondary d-block tabular-nums">@item.MemberCode</small>
+                                    </td>
+                                    <td class="text-nowrap">
+                                        <a asp-controller="Borrowing" asp-action="Details" asp-route-id="@item.LoanId"
+                                           class="fw-semibold text-decoration-none tabular-nums">@item.LoanCode</a>
+                                    </td>
+                                    <td class="tabular-nums text-nowrap">
+                                        <span class="@(item.IsOverdue ? "text-danger fw-semibold" : "text-warning-emphasis fw-semibold")">
+                                            @item.DueAt.ToString("dd/MM/yyyy")
+                                        </span>
+                                        @if (item.IsOverdue)
+                                        {
+                                            <span class="badge bg-danger-subtle text-danger-emphasis ms-1">Trễ @item.OverdueDays ngày</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning-subtle text-warning-emphasis ms-1">Sắp đến hạn</span>
+                                        }
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        <a asp-controller="Return" asp-action="Index" asp-route-keyword="@item.Barcode"
+                                           class="btn btn-sm btn-outline-success">
+                                            <i class="bi bi-box-arrow-in-down me-1" aria-hidden="true"></i>Trả nhanh
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    }
 
     <div class="row g-4">
         <div class="col-12 col-xl-6">
@@ -45,7 +163,7 @@
                         <div class="col-md-6">
                             <a class="library-quick-link" asp-controller="Book" asp-action="Index">
                                 <span class="library-quick-icon" aria-hidden="true"><i class="bi bi-book"></i></span>
-                                <span><strong>Đầu sách &amp; Bản sao</strong><small>Tra cứu và quản lý kho sách</small></span>
+                                <span><strong>Đầu sách &amp; Bản sao</strong><small>Tra cứu, quản lý và in mã vạch</small></span>
                                 <i class="bi bi-chevron-right library-quick-arrow" aria-hidden="true"></i>
                             </a>
                         </div>
@@ -59,14 +177,14 @@
                         <div class="col-md-6">
                             <a class="library-quick-link" asp-controller="Borrowing" asp-action="Index">
                                 <span class="library-quick-icon" aria-hidden="true"><i class="bi bi-journal-arrow-up"></i></span>
-                                <span><strong>Mượn sách</strong><small>Theo dõi lượt mượn và hạn trả</small></span>
+                                <span><strong>Mượn sách</strong><small>Lập phiếu, chi tiết &amp; in phiếu mượn</small></span>
                                 <i class="bi bi-chevron-right library-quick-arrow" aria-hidden="true"></i>
                             </a>
                         </div>
                         <div class="col-md-6">
                             <a class="library-quick-link" asp-controller="Return" asp-action="Index">
                                 <span class="library-quick-icon" aria-hidden="true"><i class="bi bi-box-arrow-in-down"></i></span>
-                                <span><strong>Trả sách</strong><small>Tiếp nhận hoàn trả tài liệu</small></span>
+                                <span><strong>Trả sách</strong><small>Quét mã vạch trả nhanh &amp; gia hạn</small></span>
                                 <i class="bi bi-chevron-right library-quick-arrow" aria-hidden="true"></i>
                             </a>
                         </div>
