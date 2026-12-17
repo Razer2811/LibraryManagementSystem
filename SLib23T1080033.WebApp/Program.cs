@@ -84,6 +84,10 @@ using (var scope = app.Services.CreateScope())
     await scope.ServiceProvider
         .GetRequiredService<BootstrapAdministratorProvisioner>()
         .ProvisionAsync();
+
+    await scope.ServiceProvider
+        .GetRequiredService<LoanService>()
+        .EnsureLoanRequestSchemaAsync();
 }
 
 // Cấu hình HTTP request pipeline

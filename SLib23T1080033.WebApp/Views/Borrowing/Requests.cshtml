@@ -1,0 +1,315 @@
+@model SLib23T1080033.Models.DTOs.LoanRequestPageDTO
+@using SLib23T1080033.Models.Constant
+
+@{
+    ViewData["Title"] = "Phiếu tạm lấy sách";
+    ViewBag.Title = "Phiếu tạm lấy sách";
+    ViewBag.Description = "Quản lý danh sách phiếu tạm chờ bạn đọc đến kệ lấy sách. Khi bạn đọc mang sách về quầy, mở phiếu tạm để quét mã vạch lập phiếu mượn chính thức.";
+
+    var currentStatus = (ViewBag.Status as string) ?? "Pending";
+    var currentKeyword = ViewBag.Keyword as string;
+
+    bool IsStatus(string target) => string.Equals(currentStatus, target, StringComparison.OrdinalIgnoreCase);
+
+    string RequestStatusLabel(string status) => status switch
+    {
+        DatabaseConstant.LOANREQUESTS_STATUS_PENDING => "Chờ lấy sách",
+        DatabaseConstant.LOANREQUESTS_STATUS_CONVERTED => "Đã lập phiếu mượn",
+        DatabaseConstant.LOANREQUESTS_STATUS_CANCELLED => "Đã hủy",
+        _ => status
+    };
+
+    string RequestStatusBadge(string status, bool isExpired) => status switch
+    {
+        DatabaseConstant.LOANREQUESTS_STATUS_PENDING when isExpired => "bg-warning-subtle text-warning-emphasis",
+        DatabaseConstant.LOANREQUESTS_STATUS_PENDING => "bg-primary-subtle",
+        DatabaseConstant.LOANREQUESTS_STATUS_CONVERTED => "bg-success-subtle",
+        _ => "bg-secondary-subtle"
+    };
+}
+
+<div class="container-fluid">
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle me-2" aria-hidden="true"></i>@successMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-circle me-2" aria-hidden="true"></i>@errorMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+        </div>
+    }
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+            <a asp-action="Requests" asp-route-status="Pending" asp-route-keyword="@currentKeyword" class="text-decoration-none d-block h-100">
+                <div class="editorial-stat-card h-100 @(IsStatus("Pending") ? "border-primary" : "")">
+                    <div>
+                        <strong class="tabular-nums text-primary">@Model.PendingCount</strong>
+                        <span>Phiếu tạm chờ lấy sách</span>
+                    </div>
+                    <span class="slib-header-icon warm" aria-hidden="true"><i class="bi bi-hourglass-split"></i></span>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a asp-action="Requests" asp-route-status="Converted" asp-route-keyword="@currentKeyword" class="text-decoration-none d-block h-100">
+                <div class="editorial-stat-card h-100 @(IsStatus("Converted") ? "border-success" : "")">
+                    <div>
+                        <strong class="tabular-nums text-success">@Model.ConvertedCount</strong>
+                        <span>Đã quét mã lập phiếu mượn</span>
+                    </div>
+                    <span class="slib-header-icon" aria-hidden="true"><i class="bi bi-check2-circle"></i></span>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a asp-action="Requests" asp-route-status="Cancelled" asp-route-keyword="@currentKeyword" class="text-decoration-none d-block h-100">
+                <div class="editorial-stat-card h-100 @(IsStatus("Cancelled") ? "border-secondary" : "")">
+                    <div>
+                        <strong class="tabular-nums">@Model.CancelledCount</strong>
+                        <span>Phiếu tạm đã hủy</span>
+                    </div>
+                    <span class="slib-header-icon" aria-hidden="true"><i class="bi bi-x-circle"></i></span>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a asp-action="Requests" asp-route-status="all" asp-route-keyword="@currentKeyword" class="text-decoration-none d-block h-100">
+                <div class="editorial-stat-card h-100 @(IsStatus("all") ? "border-primary" : "")">
+                    <div>
+                        <strong class="tabular-nums">@Model.AllCount</strong>
+                        <span>Tổng số phiếu tạm</span>
+                    </div>
+                    <span class="slib-header-icon" aria-hidden="true"><i class="bi bi-clipboard-data"></i></span>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <section class="card" aria-label="Danh sách phiếu tạm">
+        <div class="card-header">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <ul class="nav nav-pills nav-sm gap-1" role="tablist">
+                    <li class="nav-item">
+                        <a asp-action="Requests" asp-route-status="Pending" asp-route-keyword="@currentKeyword"
+                           class="nav-link py-1 px-3 @(IsStatus("Pending") ? "active" : "")">
+                            Chờ lấy sách <span class="badge bg-primary-subtle text-dark ms-1 tabular-nums">@Model.PendingCount</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-action="Requests" asp-route-status="Converted" asp-route-keyword="@currentKeyword"
+                           class="nav-link py-1 px-3 @(IsStatus("Converted") ? "active" : "")">
+                            Đã chốt phiếu mượn
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-action="Requests" asp-route-status="Cancelled" asp-route-keyword="@currentKeyword"
+                           class="nav-link py-1 px-3 @(IsStatus("Cancelled") ? "active" : "")">
+                            Đã hủy
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-action="Requests" asp-route-status="all" asp-route-keyword="@currentKeyword"
+                           class="nav-link py-1 px-3 @(IsStatus("all") ? "active" : "")">
+                            Tất cả
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <a asp-action="Index" class="btn btn-outline-secondary">
+                        <i class="bi bi-journals me-1" aria-hidden="true"></i>Phiếu mượn chính thức
+                    </a>
+                    <a asp-action="Create" class="btn btn-primary">
+                        <i class="bi bi-clipboard-plus me-1" aria-hidden="true"></i>Lập phiếu tạm mới
+                    </a>
+                </div>
+            </div>
+
+            <form asp-action="Requests" method="get" class="row g-2 align-items-end">
+                <input type="hidden" name="status" value="@currentStatus" />
+                <div class="col-12 col-md-9 col-lg-10">
+                    <label for="requestSearchInput" class="form-label small text-secondary mb-1">
+                        Quét mã phiếu tạm (VD: PT000001 sẽ mở thẳng màn hình quét sách chốt phiếu) hoặc tìm theo độc giả, tên sách
+                    </label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-upc-scan" aria-hidden="true"></i></span>
+                        <input id="requestSearchInput" type="search" name="keyword" value="@currentKeyword" class="form-control" autofocus
+                               placeholder="Quét mã phiếu tạm (PT...) hoặc nhập tên/mã độc giả, nhan đề sách..." />
+                    </div>
+                </div>
+                <div class="col-12 col-md-3 col-lg-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-grow-1">
+                        <i class="bi bi-search me-1" aria-hidden="true"></i>Tìm
+                    </button>
+                    <a asp-action="Requests" asp-route-status="@currentStatus" class="btn btn-outline-secondary slib-icon-btn"
+                       title="Xóa tìm kiếm" aria-label="Xóa tìm kiếm">
+                        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Mã phiếu tạm</th>
+                            <th scope="col">Bạn đọc</th>
+                            <th scope="col">Thời điểm lập</th>
+                            <th scope="col">Số đầu sách</th>
+                            <th scope="col">Phiếu mượn chính thức</th>
+                            <th scope="col">Trạng thái</th>
+                            <th scope="col" class="text-end">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Items.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="7" class="p-0">
+                                    <div class="slib-empty-state">
+                                        <span class="slib-empty-icon" aria-hidden="true"><i class="bi bi-clipboard-check"></i></span>
+                                        <h4>Không có phiếu tạm nào phù hợp</h4>
+                                        <p>Bấm "Lập phiếu tạm mới" khi bạn đọc yêu cầu mượn sách để chỉ vị trí kệ đi lấy.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                        @foreach (var req in Model.Items)
+                        {
+                            <tr>
+                                <td class="text-nowrap">
+                                    <a asp-action="ConfirmRequest" asp-route-id="@req.LoanRequestId" class="fw-bold text-decoration-none tabular-nums">
+                                        @req.RequestCode
+                                    </a>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold text-dark">@req.MemberFullName</div>
+                                    <small class="text-secondary tabular-nums">@req.MemberCode · @req.MemberTypeName</small>
+                                </td>
+                                <td class="tabular-nums text-nowrap">
+                                    @req.CreatedAt.ToString("dd/MM/yyyy")
+                                    <div class="small text-secondary">@req.CreatedAt.ToString("HH:mm")</div>
+                                </td>
+                                <td class="tabular-nums text-nowrap">
+                                    <strong>@req.TotalBooksCount</strong> đầu sách
+                                    @if (req.IsConverted)
+                                    {
+                                        <div class="small text-success">Đã khớp: @req.FulfilledBooksCount/@req.TotalBooksCount</div>
+                                    }
+                                </td>
+                                <td class="tabular-nums text-nowrap">
+                                    @if (req.ConvertedLoanId.HasValue && !string.IsNullOrWhiteSpace(req.ConvertedLoanCode))
+                                    {
+                                        <a asp-action="Details" asp-route-id="@req.ConvertedLoanId.Value" class="fw-semibold text-decoration-none">
+                                            <i class="bi bi-journal-check me-1" aria-hidden="true"></i>@req.ConvertedLoanCode
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-secondary">—</span>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge @RequestStatusBadge(req.RequestStatus, req.IsExpired)">
+                                        <span class="slib-status-dot" aria-hidden="true"></span>
+                                        @(req.IsExpired ? "Chờ lấy · Qua ngày" : RequestStatusLabel(req.RequestStatus))
+                                    </span>
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <div class="d-inline-flex gap-1">
+                                        @if (req.IsPending)
+                                        {
+                                            <a asp-action="ConfirmRequest" asp-route-id="@req.LoanRequestId"
+                                               class="btn btn-sm btn-success">
+                                                <i class="bi bi-upc-scan me-1" aria-hidden="true"></i>Quét mã &amp; Lập phiếu
+                                            </a>
+                                            <a asp-action="PrintRequest" asp-route-id="@req.LoanRequestId" target="_blank"
+                                               class="btn btn-sm btn-outline-secondary slib-icon-btn"
+                                               title="In phiếu tạm @req.RequestCode">
+                                                <i class="bi bi-printer" aria-hidden="true"></i>
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <a asp-action="ConfirmRequest" asp-route-id="@req.LoanRequestId"
+                                               class="btn btn-sm btn-outline-primary">
+                                                <i class="bi bi-eye me-1" aria-hidden="true"></i>Chi tiết
+                                            </a>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <div class="card-footer slib-pagination-footer">
+                <small class="text-secondary">
+                    Hiển thị <strong>@Model.Items.Count</strong> / @Model.TotalCount phiếu tạm · Trang <strong>@Model.Page</strong> / @Model.TotalPages
+                </small>
+                <nav aria-label="Phân trang phiếu tạm">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                            @if (Model.Page <= 1)
+                            {
+                                <span class="page-link"><i class="bi bi-chevron-left" aria-hidden="true"></i></span>
+                            }
+                            else
+                            {
+                                <a class="page-link" asp-action="Requests"
+                                   asp-route-status="@currentStatus"
+                                   asp-route-keyword="@currentKeyword"
+                                   asp-route-page="@(Model.Page - 1)"
+                                   asp-route-pageSize="@Model.PageSize"
+                                   aria-label="Trang trước">
+                                    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                                </a>
+                            }
+                        </li>
+
+                        @for (var p = Math.Max(1, Model.Page - 2); p <= Math.Min(Model.TotalPages, Model.Page + 2); p++)
+                        {
+                            <li class="page-item @(p == Model.Page ? "active" : "")">
+                                <a class="page-link" asp-action="Requests"
+                                   asp-route-status="@currentStatus"
+                                   asp-route-keyword="@currentKeyword"
+                                   asp-route-page="@p"
+                                   asp-route-pageSize="@Model.PageSize">@p</a>
+                            </li>
+                        }
+
+                        <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                            @if (Model.Page >= Model.TotalPages)
+                            {
+                                <span class="page-link"><i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+                            }
+                            else
+                            {
+                                <a class="page-link" asp-action="Requests"
+                                   asp-route-status="@currentStatus"
+                                   asp-route-keyword="@currentKeyword"
+                                   asp-route-page="@(Model.Page + 1)"
+                                   asp-route-pageSize="@Model.PageSize"
+                                   aria-label="Trang sau">
+                                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                                </a>
+                            }
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        }
+    </section>
+</div>

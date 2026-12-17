@@ -20,7 +20,10 @@
         </div>
         <div class="library-welcome-actions">
             <a asp-controller="Borrowing" asp-action="Create" class="btn btn-welcome-primary">
-                <i class="bi bi-journal-plus" aria-hidden="true"></i>Lập phiếu mượn
+                <i class="bi bi-clipboard-plus" aria-hidden="true"></i>Lập phiếu tạm
+            </a>
+            <a asp-controller="Borrowing" asp-action="Requests" class="btn btn-welcome-ghost">
+                <i class="bi bi-upc-scan" aria-hidden="true"></i>Phiếu tạm chờ lấy (@Model.PendingRequestsCount)
             </a>
             <a asp-controller="Return" asp-action="Index" class="btn btn-welcome-ghost">
                 <i class="bi bi-box-arrow-in-down" aria-hidden="true"></i>Quầy trả sách

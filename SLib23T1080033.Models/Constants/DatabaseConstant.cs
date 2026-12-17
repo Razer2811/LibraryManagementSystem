@@ -164,6 +164,44 @@ public static class DatabaseConstant
     public const string LOANITEMS_RETURNCONDITION_DAMAGED = "Damaged";
 
     #endregion
+
+    #region LoanRequests.RequestStatus
+
+    /// <summary>
+    /// Phiếu tạm đang chờ độc giả đến kệ lấy sách mang về quầy xác nhận.
+    /// </summary>
+    public const string LOANREQUESTS_STATUS_PENDING = "Pending";
+
+    /// <summary>
+    /// Phiếu tạm đã được quét mã vạch bản sao và chuyển thành phiếu mượn chính thức.
+    /// </summary>
+    public const string LOANREQUESTS_STATUS_CONVERTED = "Converted";
+
+    /// <summary>
+    /// Phiếu tạm đã bị hủy (độc giả đổi ý hoặc không tìm thấy sách).
+    /// </summary>
+    public const string LOANREQUESTS_STATUS_CANCELLED = "Cancelled";
+
+    #endregion
+
+    #region LoanRequestItems.ItemStatus
+
+    /// <summary>
+    /// Đầu sách trong phiếu tạm đang chờ độc giả đi lấy.
+    /// </summary>
+    public const string LOANREQUESTITEMS_STATUS_PENDING = "Pending";
+
+    /// <summary>
+    /// Đầu sách đã được lấy thành công và khớp mã vạch bản sao vào phiếu mượn chính thức.
+    /// </summary>
+    public const string LOANREQUESTITEMS_STATUS_FULFILLED = "Fulfilled";
+
+    /// <summary>
+    /// Đầu sách bị bỏ qua khi chốt phiếu mượn (không tìm thấy hoặc độc giả không mượn nữa).
+    /// </summary>
+    public const string LOANREQUESTITEMS_STATUS_SKIPPED = "Skipped";
+
+    #endregion
 }
 
 

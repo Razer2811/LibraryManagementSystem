@@ -59,4 +59,33 @@ public interface ILoanRepository
     Task<bool> CancelLoanAsync(int loanId, string? reason);
 
     Task<DashboardSummaryDTO> GetDashboardSummaryAsync();
+
+    // --- Nghiệp vụ Phiếu tạm (yêu cầu lấy sách trước khi quét mã vạch lập phiếu mượn chính thức) ---
+    Task EnsureLoanRequestSchemaAsync();
+
+    Task<IReadOnlyList<BookBorrowLookupDTO>> SearchAvailableBooksForRequestAsync(
+        string? keyword,
+        int limit = 20);
+
+    Task<(int LoanRequestId, string RequestCode)> CreateLoanRequestAsync(
+        int memberId,
+        int? employeeId,
+        string? notes,
+        IReadOnlyList<int> bookIds);
+
+    Task<LoanRequestPageDTO> GetLoanRequestsPageAsync(
+        string? status,
+        string? keyword,
+        int page,
+        int pageSize);
+
+    Task<LoanRequestDetailDTO?> GetLoanRequestDetailAsync(int loanRequestId);
+
+    Task<(int LoanId, string LoanCode)> ConfirmLoanFromRequestAsync(
+        int loanRequestId,
+        int? employeeId,
+        string? notes,
+        IReadOnlyList<(int LoanRequestItemId, int BookCopyId, DateTime DueAt, string? Notes)> matchedItems);
+
+    Task<bool> CancelLoanRequestAsync(int loanRequestId, string? reason);
 }

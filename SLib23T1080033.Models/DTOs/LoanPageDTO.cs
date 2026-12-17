@@ -14,4 +14,5 @@ public class LoanPageDTO
     public int ActiveLoansCount { get; init; }
     public int CompletedLoansCount { get; init; }
     public int OverdueItemsCount { get; init; }
+    public int PendingRequestsCount { get; init; }
 }

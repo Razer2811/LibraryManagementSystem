@@ -1,10 +1,18 @@
 <!--begin::Sidebar-->
 @{
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
     string NavClass(params string[] controllers) =>
         controllers.Any(c => c.Equals(currentController, StringComparison.OrdinalIgnoreCase))
             ? "nav-link active"
             : "nav-link";
+
+    var isBorrowRequestActive = currentController.Equals("Borrowing", StringComparison.OrdinalIgnoreCase)
+        && (currentAction.Equals("Create", StringComparison.OrdinalIgnoreCase)
+            || currentAction.Equals("Requests", StringComparison.OrdinalIgnoreCase)
+            || currentAction.Equals("ConfirmRequest", StringComparison.OrdinalIgnoreCase));
+    var isBorrowLoanActive = currentController.Equals("Borrowing", StringComparison.OrdinalIgnoreCase)
+        && !isBorrowRequestActive;
 }
 <aside class="app-sidebar slib-sidebar shadow" data-bs-theme="dark">
     <!--begin::Sidebar Brand-->
@@ -67,7 +75,13 @@
                             </li>
                         }
                         <li class="nav-item">
-                            <a asp-controller="Borrowing" asp-action="Index" class="@NavClass("Borrowing")">
+                            <a asp-controller="Borrowing" asp-action="Requests" class="@(isBorrowRequestActive ? "nav-link active" : "nav-link")">
+                                <i class="bi bi-clipboard-check" aria-hidden="true"></i>
+                                <p>Phiếu tạm lấy sách</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a asp-controller="Borrowing" asp-action="Index" class="@(isBorrowLoanActive ? "nav-link active" : "nav-link")">
                                 <i class="bi bi-journal-arrow-up" aria-hidden="true"></i>
                                 <p>Quản lý mượn sách</p>
                             </a>

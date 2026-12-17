@@ -1,0 +1,596 @@
+@model SLib23T1080033.Models.DTOs.LoanRequestDetailDTO
+@using System.Text.Json
+@using SLib23T1080033.Models.Constant
+@using SLib23T1080033.WebApp.Application
+
+@{
+    var req = Model.Request;
+    var member = Model.Member;
+    var items = Model.Items;
+
+    ViewData["Title"] = req.IsPending
+        ? $"Quét mã xác nhận · {req.RequestCode}"
+        : $"Chi tiết phiếu tạm · {req.RequestCode}";
+    ViewBag.Title = req.IsPending
+        ? $"Nhận sách & Lập phiếu mượn (Bước 2/2) · {req.RequestCode}"
+        : $"Chi tiết phiếu tạm · {req.RequestCode}";
+    ViewBag.Description = req.IsPending
+        ? "Quét mã vạch từng cuốn sách độc giả mang về quầy để khớp với phiếu tạm và lập phiếu mượn chính thức."
+        : "Thông tin đối chiếu phiếu tạm lấy sách và kết quả chuyển đổi sang phiếu mượn chính thức.";
+
+    string RequestStatusLabel(string status) => status switch
+    {
+        DatabaseConstant.LOANREQUESTS_STATUS_PENDING => "Chờ lấy sách",
+        DatabaseConstant.LOANREQUESTS_STATUS_CONVERTED => "Đã lập phiếu mượn",
+        DatabaseConstant.LOANREQUESTS_STATUS_CANCELLED => "Đã hủy",
+        _ => status
+    };
+
+    string RequestStatusBadge(string status, bool isExpired) => status switch
+    {
+        DatabaseConstant.LOANREQUESTS_STATUS_PENDING when isExpired => "bg-warning-subtle text-warning-emphasis",
+        DatabaseConstant.LOANREQUESTS_STATUS_PENDING => "bg-primary-subtle",
+        DatabaseConstant.LOANREQUESTS_STATUS_CONVERTED => "bg-success-subtle",
+        _ => "bg-secondary-subtle"
+    };
+
+    var jsonOpts = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+    var requestItemsJson = JsonSerializer.Serialize(items.Select(i => new
+    {
+        i.LoanRequestItemId,
+        i.BookId,
+        i.BookTitle,
+        i.DisplayLocations,
+        i.CurrentAvailableCopiesCount
+    }), jsonOpts);
+}
+
+<div class="container-fluid">
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle me-2" aria-hidden="true"></i>@successMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-circle me-2" aria-hidden="true"></i>@errorMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+        </div>
+    }
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <a asp-action="Requests" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Danh sách phiếu tạm
+        </a>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="PrintRequest" asp-route-id="@req.LoanRequestId" target="_blank" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-printer me-1" aria-hidden="true"></i>In phiếu tạm
+            </a>
+            @if (req.IsConverted && req.ConvertedLoanId.HasValue)
+            {
+                <a asp-action="Details" asp-route-id="@req.ConvertedLoanId.Value" class="btn btn-success btn-sm">
+                    <i class="bi bi-journal-check me-1" aria-hidden="true"></i>Xem phiếu mượn @req.ConvertedLoanCode
+                </a>
+                <a asp-action="Print" asp-route-id="@req.ConvertedLoanId.Value" target="_blank" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-printer me-1" aria-hidden="true"></i>In phiếu mượn
+                </a>
+            }
+            @if (req.IsPending)
+            {
+                <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#cancelRequestModal">
+                    <i class="bi bi-x-circle me-1" aria-hidden="true"></i>Hủy phiếu tạm
+                </button>
+            }
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h2 class="card-title h6 mb-0">
+                        <i class="bi bi-clipboard-check me-2" aria-hidden="true"></i>Thông tin phiếu tạm
+                    </h2>
+                    <span class="badge @RequestStatusBadge(req.RequestStatus, req.IsExpired)">
+                        <span class="slib-status-dot" aria-hidden="true"></span>
+                        @(req.IsExpired ? "Chờ lấy · Qua ngày" : RequestStatusLabel(req.RequestStatus))
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-3 border-bottom">
+                        <div>
+                            <div class="small text-secondary">Mã phiếu tạm</div>
+                            <div class="fs-4 fw-bold tabular-nums">@req.RequestCode</div>
+                        </div>
+                        <div class="text-center" style="max-width: 190px;">
+                            @Html.Raw(Code128SvgGenerator.RenderSvg(req.RequestCode, 38))
+                        </div>
+                    </div>
+                    <dl class="row mb-0 small">
+                        <dt class="col-sm-4 text-secondary">Thời điểm lập tạm</dt>
+                        <dd class="col-sm-8 tabular-nums">@req.CreatedAt.ToString("dd/MM/yyyy HH:mm")</dd>
+
+                        <dt class="col-sm-4 text-secondary">Nhân viên lập</dt>
+                        <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(req.EmployeeName) ? "—" : req.EmployeeName)</dd>
+
+                        @if (req.IsConverted && req.ConvertedLoanId.HasValue)
+                        {
+                            <dt class="col-sm-4 text-secondary">Phiếu mượn chính thức</dt>
+                            <dd class="col-sm-8 tabular-nums">
+                                <a asp-action="Details" asp-route-id="@req.ConvertedLoanId.Value" class="fw-bold text-decoration-none">
+                                    @req.ConvertedLoanCode
+                                </a>
+                                @if (req.ConvertedAt.HasValue)
+                                {
+                                    <span class="text-secondary"> · Chốt lúc @req.ConvertedAt.Value.ToString("dd/MM/yyyy HH:mm")</span>
+                                }
+                            </dd>
+                        }
+
+                        <dt class="col-sm-4 text-secondary mb-0">Ghi chú phiếu tạm</dt>
+                        <dd class="col-sm-8 mb-0">@(string.IsNullOrWhiteSpace(req.Notes) ? "—" : req.Notes)</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h2 class="card-title h6 mb-0">
+                        <i class="bi bi-person-vcard me-2" aria-hidden="true"></i>Thông tin bạn đọc
+                    </h2>
+                    <span class="badge bg-secondary-subtle">@member.MemberTypeName</span>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="fs-5 fw-bold text-dark">@member.FullName</div>
+                        <div class="small text-secondary tabular-nums">Mã độc giả: <strong>@member.MemberCode</strong></div>
+                    </div>
+                    <dl class="row mb-0 small">
+                        <dt class="col-5 text-secondary">Điện thoại</dt>
+                        <dd class="col-7 tabular-nums">@(string.IsNullOrWhiteSpace(member.Phone) ? "—" : member.Phone)</dd>
+
+                        <dt class="col-5 text-secondary">Đang mượn / Tối đa</dt>
+                        <dd class="col-7 fw-semibold tabular-nums">
+                            @member.CurrentBorrowedCount / @member.MaxActiveLoans cuốn (còn @member.RemainingQuota)
+                        </dd>
+
+                        <dt class="col-5 text-secondary mb-0">Thời hạn mượn chuẩn</dt>
+                        <dd class="col-7 fw-semibold tabular-nums mb-0">@(member.LoanPeriodDays > 0 ? member.LoanPeriodDays : 14) ngày</dd>
+                    </dl>
+
+                    @if (req.IsPending && !member.CanBorrow)
+                    {
+                        <div class="alert alert-danger small py-2 px-3 mt-3 mb-0">
+                            <i class="bi bi-slash-circle me-1" aria-hidden="true"></i>
+                            @(member.BlockReason ?? "Độc giả hiện không còn đủ điều kiện mượn sách.")
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (req.IsPending)
+    {
+        <section class="card border-primary" aria-labelledby="scan-confirm-title">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h2 id="scan-confirm-title" class="card-title h6 mb-0">
+                    <i class="bi bi-upc-scan text-primary me-2" aria-hidden="true"></i>
+                    Quét mã vạch sách độc giả mang về để lập phiếu mượn chính thức
+                </h2>
+                <span id="matchedCounterBadge" class="badge bg-primary-subtle text-primary-emphasis tabular-nums">
+                    Đã khớp: 0 / @items.Count đầu sách
+                </span>
+            </div>
+            <div class="card-body">
+                <form id="barcodeScanForm" class="mb-3" autocomplete="off">
+                    <label for="scanBarcodeInput" class="form-label small text-secondary mb-1">
+                        Quét hoặc nhập mã vạch trên cuốn sách độc giả vừa lấy về quầy (nhấn Enter — hệ thống tự khớp đúng dòng đầu sách tương ứng)
+                    </label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-upc-scan" aria-hidden="true"></i></span>
+                        <input id="scanBarcodeInput" type="text" class="form-control form-control-lg" autofocus
+                               placeholder="Quét mã vạch bản sao sách (VD: BC000001)..." />
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-check2 me-1" aria-hidden="true"></i>Khớp mã vạch
+                        </button>
+                    </div>
+                    <div id="scanFeedback" class="small mt-2 d-none"></div>
+                </form>
+
+                <form id="confirmLoanForm" asp-action="ConfirmRequest" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="LoanRequestId" value="@req.LoanRequestId" />
+                    <div id="hiddenConfirmItems"></div>
+
+                    <div class="table-responsive border rounded-3 mb-3">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col" style="width: 2.5rem;">#</th>
+                                    <th scope="col">Đầu sách &amp; Vị trí kệ gợi ý</th>
+                                    <th scope="col" style="width: 15rem;">Bản sao đã quét mã vạch</th>
+                                    <th scope="col" style="width: 10.5rem;">Hạn trả</th>
+                                    <th scope="col" class="text-end" style="width: 7.5rem;">Trạng thái</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for (var i = 0; i < items.Count; i++)
+                                {
+                                    var item = items[i];
+                                    <tr id="req-row-@item.LoanRequestItemId" data-req-item-id="@item.LoanRequestItemId">
+                                        <td class="tabular-nums text-secondary">@(i + 1)</td>
+                                        <td>
+                                            <div class="fw-semibold text-dark">@item.BookTitle</div>
+                                            <div class="small text-primary-emphasis">
+                                                <i class="bi bi-geo-alt me-1" aria-hidden="true"></i>@item.DisplayLocations
+                                            </div>
+                                            @if (!string.IsNullOrWhiteSpace(item.AuthorsText))
+                                            {
+                                                <div class="small text-secondary">@item.AuthorsText</div>
+                                            }
+                                        </td>
+                                        <td class="matched-copy-cell">
+                                            <span class="small text-secondary fst-italic">Chưa quét mã vạch</span>
+                                        </td>
+                                        <td class="due-date-cell">
+                                            <span class="small text-secondary">—</span>
+                                        </td>
+                                        <td class="text-end status-cell text-nowrap">
+                                            <span class="badge bg-secondary-subtle text-secondary-emphasis">Chờ quét</span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="small text-secondary mb-3">
+                        <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+                        <strong>Linh hoạt:</strong> Nếu độc giả không tìm thấy hoặc không lấy một đầu sách nào đó trong phiếu tạm, bạn chỉ cần để trống dòng đó — hệ thống sẽ tự đánh dấu <em>Bỏ qua</em> và lập phiếu mượn chính thức cho các cuốn đã quét mã vạch thành công.
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="confirmNotes" class="form-label small text-secondary mb-1">Ghi chú phiếu mượn chính thức (không bắt buộc)</label>
+                        <textarea id="confirmNotes" name="Notes" class="form-control" rows="2" maxlength="500"
+                                  placeholder="Ví dụ: Đã kiểm tra tình trạng bìa sách khi giao cho độc giả...">@req.Notes</textarea>
+                    </div>
+
+                    <div id="confirmValidationAlert" class="alert alert-warning small py-2 px-3 d-none"></div>
+
+                    <div class="d-flex flex-wrap justify-content-end gap-2">
+                        <a asp-action="Requests" class="btn btn-outline-secondary">Quay lại</a>
+                        <button type="submit" name="submitAction" value="save" id="btnConfirmLoan" class="btn btn-primary" disabled>
+                            <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Xác nhận lập phiếu mượn
+                        </button>
+                        <button type="submit" name="submitAction" value="saveAndPrint" id="btnConfirmAndPrint" class="btn btn-success" disabled>
+                            <i class="bi bi-printer me-1" aria-hidden="true"></i>Xác nhận &amp; In phiếu mượn
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    }
+    else
+    {
+        <section class="card" aria-label="Danh sách đầu sách trong phiếu tạm">
+            <div class="card-header">
+                <h2 class="card-title h6 mb-0">
+                    <i class="bi bi-list-check me-2" aria-hidden="true"></i>Danh sách đầu sách yêu cầu (@items.Count đầu sách)
+                </h2>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col" style="width: 3rem;">#</th>
+                                <th scope="col">Đầu sách</th>
+                                <th scope="col">Vị trí kệ gợi ý</th>
+                                <th scope="col">Bản sao đã khớp</th>
+                                <th scope="col" class="text-end">Kết quả</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (var i = 0; i < items.Count; i++)
+                            {
+                                var item = items[i];
+                                <tr>
+                                    <td class="tabular-nums text-secondary">@(i + 1)</td>
+                                    <td>
+                                        <div class="fw-semibold text-dark">@item.BookTitle</div>
+                                        @if (!string.IsNullOrWhiteSpace(item.AuthorsText))
+                                        {
+                                            <div class="small text-secondary">@item.AuthorsText</div>
+                                        }
+                                    </td>
+                                    <td class="small text-secondary">@item.DisplayLocations</td>
+                                    <td class="tabular-nums">
+                                        @if (!string.IsNullOrWhiteSpace(item.MatchedBarcode))
+                                        {
+                                            <span class="fw-bold text-dark">@item.MatchedBarcode</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-secondary">—</span>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        @if (item.IsFulfilled)
+                                        {
+                                            <span class="badge bg-success-subtle text-success-emphasis">Đã lập phiếu mượn</span>
+                                        }
+                                        else if (item.IsSkipped)
+                                        {
+                                            <span class="badge bg-secondary-subtle text-secondary-emphasis">Bỏ qua</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-primary-subtle">Chờ lấy</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    }
+</div>
+
+@if (req.IsPending)
+{
+    <div class="modal fade" id="cancelRequestModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form asp-action="CancelRequest" asp-route-id="@req.LoanRequestId" method="post" class="modal-content">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h3 class="modal-title h6 mb-0">Hủy phiếu tạm @req.RequestCode</h3>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-secondary mb-3">
+                        Bạn có chắc muốn hủy phiếu tạm này? (Ví dụ: độc giả không tìm thấy sách hoặc đổi ý không mượn nữa).
+                    </p>
+                    <label for="cancelReason" class="form-label small fw-semibold">Lý do hủy (không bắt buộc)</label>
+                    <textarea id="cancelReason" name="reason" class="form-control" rows="2" maxlength="400"
+                              placeholder="Ví dụ: Độc giả đổi ý không mượn..."></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-danger btn-sm">Xác nhận hủy phiếu tạm</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    @if (req.IsPending)
+    {
+        <script>
+            (() => {
+                const lookupUrl = '@Url.Action("LookupBookCopyForRequest", "Borrowing")';
+                const loanRequestId = @req.LoanRequestId;
+                const memberCanBorrow = @(member.CanBorrow ? "true" : "false");
+                const memberBlockReason = @Html.Raw(JsonSerializer.Serialize(member.BlockReason ?? ""));
+                const memberRemainingQuota = @member.RemainingQuota;
+                const defaultLoanDays = @(member.LoanPeriodDays > 0 ? member.LoanPeriodDays : 14);
+                const totalRequestItems = @items.Count;
+                const requestItems = @Html.Raw(requestItemsJson);
+
+                // Map: loanRequestItemId -> { loanRequestItemId, bookCopyId, barcode, copyCondition, locationDisplay, dueAt }
+                const matchedMap = new Map();
+
+                const barcodeScanForm = document.getElementById('barcodeScanForm');
+                const scanBarcodeInput = document.getElementById('scanBarcodeInput');
+                const scanFeedback = document.getElementById('scanFeedback');
+                const matchedCounterBadge = document.getElementById('matchedCounterBadge');
+                const hiddenConfirmItems = document.getElementById('hiddenConfirmItems');
+                const confirmValidationAlert = document.getElementById('confirmValidationAlert');
+                const btnConfirmLoan = document.getElementById('btnConfirmLoan');
+                const btnConfirmAndPrint = document.getElementById('btnConfirmAndPrint');
+                const confirmLoanForm = document.getElementById('confirmLoanForm');
+
+                const escapeHtml = (str) => {
+                    if (str === null || str === undefined) return '';
+                    return String(str)
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;')
+                        .replace(/'/g, '&#39;');
+                };
+
+                const todayIso = () => {
+                    const d = new Date();
+                    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                };
+
+                const defaultDueIso = () => {
+                    const d = new Date();
+                    d.setDate(d.getDate() + defaultLoanDays);
+                    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                };
+
+                const conditionLabel = (cond) => {
+                    switch (cond) {
+                        case 'New': return 'Mới';
+                        case 'Good': return 'Tốt';
+                        case 'Fair': return 'Khá';
+                        case 'Damaged': return 'Hư hỏng';
+                        default: return cond || '—';
+                    }
+                };
+
+                const showFeedback = (msg, isError) => {
+                    scanFeedback.textContent = msg;
+                    scanFeedback.className = `small mt-2 fw-medium ${isError ? 'text-danger' : 'text-success'}`;
+                    scanFeedback.classList.remove('d-none');
+                };
+
+                const syncHiddenAndButtons = () => {
+                    const matchedList = Array.from(matchedMap.values());
+                    hiddenConfirmItems.innerHTML = matchedList.map((m, idx) => `
+                        <input type="hidden" name="Items[${idx}].LoanRequestItemId" value="${m.loanRequestItemId}" />
+                        <input type="hidden" name="Items[${idx}].BookCopyId" value="${m.bookCopyId}" />
+                        <input type="hidden" name="Items[${idx}].DueAt" value="${escapeHtml(m.dueAt)}" />
+                    `).join('');
+
+                    matchedCounterBadge.textContent = `Đã khớp: ${matchedList.length} / ${totalRequestItems} đầu sách`;
+                    matchedCounterBadge.className = `badge tabular-nums ${matchedList.length > 0 ? 'bg-success-subtle text-success-emphasis' : 'bg-primary-subtle text-primary-emphasis'}`;
+
+                    let err = '';
+                    if (!memberCanBorrow) {
+                        err = memberBlockReason || 'Độc giả hiện không còn đủ điều kiện mượn sách.';
+                    } else if (matchedList.length === 0) {
+                        err = 'Hãy quét mã vạch ít nhất 1 cuốn sách bạn đọc vừa mang về quầy để lập phiếu mượn chính thức.';
+                    } else if (matchedList.length > memberRemainingQuota) {
+                        err = `Số sách khớp (${matchedList.length}) vượt quá hạn mức còn lại (${memberRemainingQuota} cuốn) của bạn đọc.`;
+                    }
+
+                    const canSubmit = !err;
+                    btnConfirmLoan.disabled = !canSubmit;
+                    btnConfirmAndPrint.disabled = !canSubmit;
+
+                    if (err) {
+                        confirmValidationAlert.textContent = err;
+                        confirmValidationAlert.classList.remove('d-none');
+                    } else {
+                        confirmValidationAlert.classList.add('d-none');
+                    }
+                };
+
+                const renderRow = (reqItemId) => {
+                    const row = document.getElementById(`req-row-${reqItemId}`);
+                    if (!row) return;
+
+                    const copyCell = row.querySelector('.matched-copy-cell');
+                    const dueCell = row.querySelector('.due-date-cell');
+                    const statusCell = row.querySelector('.status-cell');
+                    const matched = matchedMap.get(reqItemId);
+
+                    if (!matched) {
+                        row.classList.remove('table-success');
+                        copyCell.innerHTML = `<span class="small text-secondary fst-italic">Chưa quét mã vạch</span>`;
+                        dueCell.innerHTML = `<span class="small text-secondary">—</span>`;
+                        statusCell.innerHTML = `<span class="badge bg-secondary-subtle text-secondary-emphasis">Chờ quét</span>`;
+                        return;
+                    }
+
+                    row.classList.add('table-success');
+                    copyCell.innerHTML = `
+                        <div class="d-flex align-items-center justify-content-between gap-2">
+                            <div>
+                                <div class="fw-bold tabular-nums text-dark">${escapeHtml(matched.barcode)}</div>
+                                <div class="small text-secondary">Tình trạng: ${conditionLabel(matched.copyCondition)}</div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-danger slib-icon-btn clear-match-btn"
+                                    title="Gỡ mã vạch này để quét lại">
+                                <i class="bi bi-x-lg" aria-hidden="true"></i>
+                            </button>
+                        </div>`;
+
+                    dueCell.innerHTML = `
+                        <input type="date" class="form-control form-control-sm tabular-nums match-due-input"
+                               min="${todayIso()}" value="${escapeHtml(matched.dueAt)}" required />`;
+
+                    statusCell.innerHTML = `<span class="badge bg-success text-white"><i class="bi bi-check2 me-1"></i>Đã khớp</span>`;
+
+                    copyCell.querySelector('.clear-match-btn').addEventListener('click', () => {
+                        matchedMap.delete(reqItemId);
+                        renderRow(reqItemId);
+                        syncHiddenAndButtons();
+                        scanBarcodeInput.focus();
+                    });
+
+                    dueCell.querySelector('.match-due-input').addEventListener('change', (e) => {
+                        const cur = matchedMap.get(reqItemId);
+                        if (cur) {
+                            cur.dueAt = e.target.value;
+                            syncHiddenAndButtons();
+                        }
+                    });
+                };
+
+                barcodeScanForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const code = scanBarcodeInput.value.trim();
+                    if (!code) {
+                        showFeedback('Vui lòng quét hoặc nhập mã vạch cuốn sách.', true);
+                        return;
+                    }
+
+                    try {
+                        const url = `${lookupUrl}?loanRequestId=${loanRequestId}&barcode=${encodeURIComponent(code)}`;
+                        const res = await fetch(url);
+                        const data = await res.json();
+
+                        if (!data.ok) {
+                            showFeedback(data.message || 'Không thể khớp mã vạch này.', true);
+                            scanBarcodeInput.select();
+                            return;
+                        }
+
+                        const reqItemId = data.loanRequestItemId;
+                        const copy = data.copy;
+
+                        // Chống quét trùng bản sao
+                        for (const existing of matchedMap.values()) {
+                            if (existing.bookCopyId === copy.bookCopyId) {
+                                showFeedback(`Bản sao '${copy.barcode}' đã được quét khớp trước đó rồi.`, true);
+                                scanBarcodeInput.select();
+                                return;
+                            }
+                        }
+
+                        if (matchedMap.has(reqItemId)) {
+                            const existing = matchedMap.get(reqItemId);
+                            showFeedback(`Đầu sách "${copy.bookTitle}" đã được khớp bản sao '${existing.barcode}'. Nếu muốn đổi sang '${copy.barcode}', hãy bấm dấu X gỡ bản sao cũ trước.`, true);
+                            scanBarcodeInput.select();
+                            return;
+                        }
+
+                        if (matchedMap.size >= memberRemainingQuota) {
+                            showFeedback(`Đã đạt hạn mức tối đa (${memberRemainingQuota} cuốn) mà bạn đọc này được phép mượn thêm.`, true);
+                            scanBarcodeInput.select();
+                            return;
+                        }
+
+                        matchedMap.set(reqItemId, {
+                            loanRequestItemId: reqItemId,
+                            bookCopyId: copy.bookCopyId,
+                            barcode: copy.barcode,
+                            copyCondition: copy.copyCondition,
+                            locationDisplay: copy.locationDisplay,
+                            dueAt: defaultDueIso()
+                        });
+
+                        renderRow(reqItemId);
+                        syncHiddenAndButtons();
+                        showFeedback(`Đã khớp bản sao '${copy.barcode}' cho đầu sách "${copy.bookTitle}".`, false);
+                        scanBarcodeInput.value = '';
+                        scanBarcodeInput.focus();
+                    } catch {
+                        showFeedback('Lỗi kết nối khi tra cứu mã vạch bản sao.', true);
+                    }
+                });
+
+                confirmLoanForm.addEventListener('submit', (e) => {
+                    syncHiddenAndButtons();
+                    if (!memberCanBorrow || matchedMap.size === 0 || matchedMap.size > memberRemainingQuota) {
+                        e.preventDefault();
+                    }
+                });
+
+                syncHiddenAndButtons();
+            })();
+        </script>
+    }
+}

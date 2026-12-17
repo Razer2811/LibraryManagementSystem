@@ -1,0 +1,270 @@
+@model SLib23T1080033.Models.DTOs.LoanRequestDetailDTO
+@using SLib23T1080033.WebApp.Application
+
+@{
+    Layout = null;
+    var req = Model.Request;
+    var items = Model.Items;
+}
+
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Phiếu tạm lấy sách — @req.RequestCode</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/lib/adminlte/css/adminlte.css" />
+    <style>
+        body {
+            background: #f1f5f9;
+            color: #0f172a;
+            font-family: "Inter", system-ui, -apple-system, sans-serif;
+            margin: 0;
+        }
+
+        .print-toolbar {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 0.75rem 1.25rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .print-sheet {
+            max-width: 210mm;
+            margin: 1.5rem auto;
+            padding: 16mm;
+            background: #ffffff;
+            border-radius: 0.5rem;
+            box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
+        }
+
+        .slip-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+            border-bottom: 2px solid #0f172a;
+            padding-bottom: 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .slib-barcode-svg {
+            width: 190px;
+            height: 44px;
+            display: block;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+            font-size: 0.9rem;
+        }
+
+        .info-box {
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 0.75rem 1rem;
+        }
+
+        .info-box h3 {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #475569;
+            margin: 0 0 0.5rem 0;
+            font-weight: 700;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .info-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .slip-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .slip-table th,
+        .slip-table td {
+            border: 1px solid #cbd5e1;
+            padding: 0.6rem 0.7rem;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        .slip-table th {
+            background: #f8fafc;
+            font-weight: 600;
+        }
+
+        .guide-box {
+            border: 1px dashed #64748b;
+            border-radius: 6px;
+            padding: 0.75rem 1rem;
+            background: #f8fafc;
+            font-size: 0.88rem;
+        }
+
+        @@media print {
+            @@page {
+                size: A4 portrait;
+                margin: 12mm;
+            }
+
+            body {
+                background: #ffffff;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .print-sheet {
+                max-width: none;
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+                border-radius: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="print-toolbar no-print">
+        <div>
+            <div class="fw-bold">Phiếu tạm lấy sách · @req.RequestCode</div>
+            <div class="small text-secondary">Độc giả: @req.MemberFullName (@req.MemberCode) · @items.Count đầu sách</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="ConfirmRequest" asp-route-id="@req.LoanRequestId" class="btn btn-sm btn-success">
+                <i class="bi bi-upc-scan me-1" aria-hidden="true"></i>Quét mã &amp; Lập phiếu mượn
+            </a>
+            <a asp-action="Requests" class="btn btn-sm btn-outline-secondary">
+                Danh sách phiếu tạm
+            </a>
+            <button type="button" onclick="window.print()" class="btn btn-sm btn-primary">
+                <i class="bi bi-printer me-1" aria-hidden="true"></i>In phiếu tạm
+            </button>
+        </div>
+    </header>
+
+    <main class="print-sheet">
+        <div class="slip-header">
+            <div>
+                <div class="small fw-bold text-uppercase text-secondary">Hệ thống quản lý thư viện SLib</div>
+                <h1 class="h4 fw-bold mb-1 mt-1">PHIẾU TẠM LẤY SÁCH</h1>
+                <div class="small text-secondary">
+                    (Phiếu hướng dẫn vị trí kệ — Chưa phải phiếu mượn chính thức)
+                </div>
+            </div>
+            <div class="text-end">
+                @Html.Raw(Code128SvgGenerator.RenderSvg(req.RequestCode, 44))
+                <div class="fw-bold mt-1" style="font-family: ui-monospace, Consolas, monospace; letter-spacing: 0.06em;">
+                    @req.RequestCode
+                </div>
+            </div>
+        </div>
+
+        <div class="info-grid">
+            <div class="info-box">
+                <h3>Thông tin bạn đọc</h3>
+                <div class="info-row">
+                    <span class="text-secondary">Họ và tên:</span>
+                    <strong>@req.MemberFullName</strong>
+                </div>
+                <div class="info-row">
+                    <span class="text-secondary">Mã độc giả:</span>
+                    <strong>@req.MemberCode</strong>
+                </div>
+                <div class="info-row">
+                    <span class="text-secondary">Loại độc giả:</span>
+                    <span>@req.MemberTypeName</span>
+                </div>
+            </div>
+
+            <div class="info-box">
+                <h3>Thông tin phiếu tạm</h3>
+                <div class="info-row">
+                    <span class="text-secondary">Mã phiếu tạm:</span>
+                    <strong>@req.RequestCode</strong>
+                </div>
+                <div class="info-row">
+                    <span class="text-secondary">Thời điểm lập:</span>
+                    <span>@req.CreatedAt.ToString("dd/MM/yyyy HH:mm")</span>
+                </div>
+                <div class="info-row">
+                    <span class="text-secondary">Nhân viên hướng dẫn:</span>
+                    <span>@(string.IsNullOrWhiteSpace(req.EmployeeName) ? "—" : req.EmployeeName)</span>
+                </div>
+            </div>
+        </div>
+
+        <table class="slip-table">
+            <thead>
+                <tr>
+                    <th style="width: 45px; text-align: center;">STT</th>
+                    <th>Nhan đề tài liệu</th>
+                    <th style="width: 240px;">Vị trí khu / Tầng · Phòng · Kệ</th>
+                    <th style="width: 75px; text-align: center;">Đã lấy</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (var i = 0; i < items.Count; i++)
+                {
+                    var item = items[i];
+                    <tr>
+                        <td style="text-align: center;">@(i + 1)</td>
+                        <td>
+                            <div class="fw-semibold">@item.BookTitle</div>
+                            @if (!string.IsNullOrWhiteSpace(item.AuthorsText))
+                            {
+                                <div class="small text-secondary">Tác giả: @item.AuthorsText</div>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(item.ISBN))
+                            {
+                                <div class="small text-secondary">ISBN: @item.ISBN</div>
+                            }
+                        </td>
+                        <td class="fw-semibold">@item.DisplayLocations</td>
+                        <td style="text-align: center; font-size: 1.1rem;">&#9744;</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        @if (!string.IsNullOrWhiteSpace(req.Notes))
+        {
+            <div class="small mb-3">
+                <strong>Ghi chú:</strong> @req.Notes
+            </div>
+        }
+
+        <div class="guide-box">
+            <strong>Hướng dẫn cho bạn đọc:</strong>
+            <ol class="mb-0 mt-1 ps-3">
+                <li>Di chuyển đến đúng <strong>Khu / Tầng · Phòng · Kệ</strong> ghi trên phiếu để lấy các cuốn sách cần mượn (mỗi đầu sách chỉ lấy 01 bản sao).</li>
+                <li>Mang sách kèm phiếu tạm này quay lại <strong>Quầy thủ thư</strong> để quét mã vạch bản sao và lập <strong>Phiếu mượn chính thức</strong> trước khi mang sách ra khỏi thư viện.</li>
+            </ol>
+        </div>
+    </main>
+</body>
+</html>

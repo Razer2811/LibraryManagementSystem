@@ -129,6 +129,13 @@
                 </ul>
 
                 <div class="d-flex flex-wrap gap-2">
+                    <a asp-action="Requests" class="btn btn-outline-primary">
+                        <i class="bi bi-clipboard-check me-1" aria-hidden="true"></i>Phiếu tạm chờ lấy
+                        @if (Model.PendingRequestsCount > 0)
+                        {
+                            <span class="badge bg-primary text-white ms-1 tabular-nums">@Model.PendingRequestsCount</span>
+                        }
+                    </a>
                     <a asp-action="PrintList"
                        asp-route-status="@currentStatus"
                        asp-route-keyword="@currentKeyword"
@@ -138,7 +145,7 @@
                         <i class="bi bi-printer me-1" aria-hidden="true"></i>In danh sách phiếu
                     </a>
                     <a asp-action="Create" class="btn btn-primary">
-                        <i class="bi bi-journal-plus me-1" aria-hidden="true"></i>Lập phiếu mượn
+                        <i class="bi bi-clipboard-plus me-1" aria-hidden="true"></i>Lập phiếu tạm
                     </a>
                 </div>
             </div>
@@ -207,7 +214,7 @@
                                     <div class="slib-empty-state">
                                         <span class="slib-empty-icon" aria-hidden="true"><i class="bi bi-journal-text"></i></span>
                                         <h4>Không có phiếu mượn nào phù hợp</h4>
-                                        <p>Hãy thay đổi bộ lọc hoặc bấm "Lập phiếu mượn" để tạo phiếu mượn sách mới.</p>
+                                        <p>Hãy thay đổi bộ lọc hoặc bấm "Lập phiếu tạm" để hướng dẫn độc giả lấy sách và chốt phiếu mượn.</p>
                                     </div>
                                 </td>
                             </tr>

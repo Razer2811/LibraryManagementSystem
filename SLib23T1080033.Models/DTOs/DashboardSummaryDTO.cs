@@ -11,6 +11,7 @@ public class DashboardSummaryDTO
     public int TotalActiveMembers { get; init; }
 
     public int ActiveLoansCount { get; init; }
+    public int PendingRequestsCount { get; init; }
     public int BorrowedItemsCount { get; init; }
     public int OverdueItemsCount { get; init; }
     public int ReturnedTodayCount { get; init; }

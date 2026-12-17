@@ -45,7 +45,7 @@ public class BorrowingController(LoanService loanService) : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(CreateLoanRequestDTO request, string submitAction = "save")
+    public async Task<IActionResult> Create(CreateLoanRequestSlipDTO request, string submitAction = "save")
     {
         try
         {
@@ -55,15 +55,16 @@ public class BorrowingController(LoanService loanService) : Controller
                 request.EmployeeId = employeeId;
             }
 
-            var (loanId, loanCode) = await loanService.CreateLoanAsync(request);
-            TempData["SuccessMessage"] = $"Đã lập phiếu mượn {loanCode} thành công ({request.Items.Count} bản sao sách).";
+            var (loanRequestId, requestCode) = await loanService.CreateLoanRequestAsync(request);
+            TempData["SuccessMessage"] =
+                $"Đã lập phiếu tạm {requestCode} ({request.BookIds.Distinct().Count()} đầu sách). Hãy hướng dẫn độc giả đến vị trí kệ để lấy sách, sau đó quét mã vạch chốt phiếu mượn.";
 
             if (string.Equals(submitAction, "saveAndPrint", StringComparison.OrdinalIgnoreCase))
             {
-                return RedirectToAction(nameof(Print), new { id = loanId });
+                return RedirectToAction(nameof(PrintRequest), new { id = loanRequestId });
             }
 
-            return RedirectToAction(nameof(Details), new { id = loanId });
+            return RedirectToAction(nameof(ConfirmRequest), new { id = loanRequestId });
         }
         catch (Exception ex)
         {
@@ -84,6 +85,114 @@ public class BorrowingController(LoanService loanService) : Controller
             ViewBag.Notes = request.Notes;
             return View();
         }
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Requests(
+        string? status = "Pending",
+        string? keyword = null,
+        int page = 1,
+        int pageSize = 10)
+    {
+        // "all" để xem tất cả trạng thái phiếu tạm
+        var filterStatus = string.Equals(status, "all", StringComparison.OrdinalIgnoreCase)
+            ? null
+            : status;
+
+        var model = await loanService.GetLoanRequestsPageAsync(filterStatus, keyword, page, pageSize);
+
+        // Nếu thủ thư quét chính xác mã phiếu tạm (PT...) đang chờ lấy → mở thẳng màn hình quét mã vạch chốt phiếu
+        if (!string.IsNullOrWhiteSpace(keyword))
+        {
+            var trimmed = keyword.Trim();
+            var exactPending = model.Items.FirstOrDefault(r =>
+                r.IsPending && string.Equals(r.RequestCode, trimmed, StringComparison.OrdinalIgnoreCase));
+            if (exactPending is not null)
+            {
+                return RedirectToAction(nameof(ConfirmRequest), new { id = exactPending.LoanRequestId });
+            }
+        }
+
+        ViewBag.Status = string.IsNullOrWhiteSpace(status) ? "all" : status;
+        ViewBag.Keyword = keyword;
+        return View(model);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ConfirmRequest(int id)
+    {
+        try
+        {
+            var detail = await loanService.GetLoanRequestDetailAsync(id);
+            return View(detail);
+        }
+        catch (Exception ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+            return RedirectToAction(nameof(Requests));
+        }
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ConfirmRequest(ConfirmLoanFromRequestDTO request, string submitAction = "save")
+    {
+        try
+        {
+            var userData = User.GetUserData();
+            if (int.TryParse(userData?.UserId, out var employeeId) && employeeId > 0)
+            {
+                request.EmployeeId = employeeId;
+            }
+
+            var (loanId, loanCode) = await loanService.ConfirmLoanFromRequestAsync(request);
+            TempData["SuccessMessage"] =
+                $"Đã xác nhận quét mã vạch và lập phiếu mượn chính thức {loanCode} thành công ({request.Items.Count} bản sao sách).";
+
+            if (string.Equals(submitAction, "saveAndPrint", StringComparison.OrdinalIgnoreCase))
+            {
+                return RedirectToAction(nameof(Print), new { id = loanId });
+            }
+
+            return RedirectToAction(nameof(Details), new { id = loanId });
+        }
+        catch (Exception ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+            return RedirectToAction(nameof(ConfirmRequest), new { id = request.LoanRequestId });
+        }
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> PrintRequest(int id)
+    {
+        try
+        {
+            var detail = await loanService.GetLoanRequestDetailAsync(id);
+            return View(detail);
+        }
+        catch (Exception ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+            return RedirectToAction(nameof(Requests));
+        }
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CancelRequest(int id, string? reason = null)
+    {
+        try
+        {
+            await loanService.CancelLoanRequestAsync(id, reason);
+            TempData["SuccessMessage"] = "Đã hủy phiếu tạm thành công.";
+        }
+        catch (Exception ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+        }
+
+        return RedirectToAction(nameof(ConfirmRequest), new { id });
     }
 
     [HttpGet]
@@ -209,6 +318,32 @@ public class BorrowingController(LoanService loanService) : Controller
         {
             var copy = await loanService.LookupBookCopyByBarcodeAsync(barcode);
             return Json(new { ok = true, copy });
+        }
+        catch (Exception ex)
+        {
+            return Json(new { ok = false, message = ex.Message });
+        }
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> SearchAvailableBooks(string? keyword)
+    {
+        var books = await loanService.SearchAvailableBooksForRequestAsync(keyword, limit: 25);
+        return Json(books);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> LookupBookCopyForRequest(int loanRequestId, string? barcode)
+    {
+        try
+        {
+            var (requestItem, copy) = await loanService.LookupBookCopyForRequestAsync(loanRequestId, barcode);
+            return Json(new
+            {
+                ok = true,
+                loanRequestItemId = requestItem.LoanRequestItemId,
+                copy
+            });
         }
         catch (Exception ex)
         {
