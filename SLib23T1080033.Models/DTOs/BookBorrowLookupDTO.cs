@@ -9,6 +9,7 @@ public class BookBorrowLookupDTO
     public int BookId { get; set; }
     public string Title { get; set; } = string.Empty;
     public string? ISBN { get; set; }
+    public string? CoverImagePath { get; set; }
     public string AuthorsText { get; set; } = string.Empty;
     public bool IsActive { get; set; }
 

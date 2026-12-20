@@ -3,12 +3,17 @@
 @{
     ViewData["Title"] = "Cập nhật nhân viên";
     ViewBag.Description = "Cập nhật hồ sơ nhân viên; trạng thái làm việc được quản lý riêng tại danh sách.";
+    var fullName = $"{Model.LastName} {Model.FirstName}".Trim();
+    var nameParts = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    var initials = nameParts.Length >= 2
+        ? $"{nameParts[0][0]}{nameParts[^1][0]}".ToUpperInvariant()
+        : (fullName.Length > 0 ? fullName[..Math.Min(2, fullName.Length)].ToUpperInvariant() : "NV");
 }
 
 <div class="container-fluid">
     <div class="row justify-content-center">
         <div class="col-xl-8 col-lg-10">
-            <form asp-action="EditEmployee" asp-route-id="@Model.EmployeeId" method="post">
+            <form asp-action="EditEmployee" asp-route-id="@Model.EmployeeId" method="post" enctype="multipart/form-data">
                 @Html.AntiForgeryToken()
                 <input type="hidden" asp-for="EmployeeId" />
                 <section class="card" aria-labelledby="employee-edit-title">
@@ -37,6 +42,33 @@
                                 }
                             </span>
                             <small class="text-secondary">Trạng thái làm việc thay đổi qua thao tác riêng ở danh sách.</small>
+                        </div>
+
+                        <div class="form-section-title">Ảnh đại diện</div>
+                        <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+                            <img id="editAvatarPreview"
+                                 src="@(Model.AvatarPath ?? string.Empty)"
+                                 alt="Ảnh đại diện @fullName"
+                                 class="slib-user-avatar slib-avatar-lg @(string.IsNullOrWhiteSpace(Model.AvatarPath) ? "d-none" : string.Empty)" />
+                            <span id="editAvatarFallback"
+                                  class="slib-user-avatar slib-avatar-lg @(string.IsNullOrWhiteSpace(Model.AvatarPath) ? string.Empty : "d-none")"
+                                  aria-hidden="true">@initials</span>
+                            <div class="flex-grow-1" style="min-width: 240px;">
+                                <label asp-for="AvatarFile" class="form-label">Đổi ảnh đại diện</label>
+                                <input asp-for="AvatarFile" id="editAvatarInput" type="file"
+                                       accept=".jpg,.jpeg,.png,.webp,.jfif,.gif" class="form-control" />
+                                <span asp-validation-for="AvatarFile" class="text-danger small d-block mt-1"></span>
+                                <small class="form-text text-secondary d-block">Hỗ trợ JPG, PNG, WEBP, GIF, JFIF (tối đa 5 MB). Để trống để giữ ảnh hiện tại.</small>
+                                @if (!string.IsNullOrWhiteSpace(Model.AvatarPath))
+                                {
+                                    <div class="form-check mt-2">
+                                        <input asp-for="RemoveAvatar" id="removeAvatarCheckbox" class="form-check-input" type="checkbox" />
+                                        <label asp-for="RemoveAvatar" for="removeAvatarCheckbox" class="form-check-label small text-danger">
+                                            Xóa ảnh đại diện hiện tại
+                                        </label>
+                                    </div>
+                                }
+                            </div>
                         </div>
 
                         <div class="row">
@@ -105,4 +137,46 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const input = document.getElementById("editAvatarInput");
+            const preview = document.getElementById("editAvatarPreview");
+            const fallback = document.getElementById("editAvatarFallback");
+            const removeCheckbox = document.getElementById("removeAvatarCheckbox");
+            if (!input || !preview || !fallback) return;
+
+            const originalSrc = preview.getAttribute("src") || "";
+
+            input.addEventListener("change", () => {
+                const file = input.files && input.files[0];
+                if (file) {
+                    if (removeCheckbox) removeCheckbox.checked = false;
+                    preview.src = URL.createObjectURL(file);
+                    preview.classList.remove("d-none");
+                    fallback.classList.add("d-none");
+                } else if (originalSrc) {
+                    preview.src = originalSrc;
+                    preview.classList.remove("d-none");
+                    fallback.classList.add("d-none");
+                } else {
+                    preview.classList.add("d-none");
+                    fallback.classList.remove("d-none");
+                }
+            });
+
+            if (removeCheckbox) {
+                removeCheckbox.addEventListener("change", () => {
+                    if (removeCheckbox.checked) {
+                        input.value = "";
+                        preview.classList.add("d-none");
+                        fallback.classList.remove("d-none");
+                    } else if (originalSrc) {
+                        preview.src = originalSrc;
+                        preview.classList.remove("d-none");
+                        fallback.classList.add("d-none");
+                    }
+                });
+            }
+        })();
+    </script>
 }

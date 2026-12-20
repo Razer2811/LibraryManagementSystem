@@ -34,5 +34,8 @@ namespace SLib23T1080033.Models.Entities
 
         /// <summary>Cho biết nhân viên hiện còn làm việc hay không.</summary>
         public bool IsWorking { get; set; }
+
+        /// <summary>Đường dẫn ảnh đại diện của nhân viên; có thể không có.</summary>
+        public string? AvatarPath { get; set; }
     }
 }

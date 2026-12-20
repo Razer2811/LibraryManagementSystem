@@ -10,4 +10,5 @@ public class EmployeeDTO
     public string? Phone { get; set; }
     public string? Address { get; set; }
     public bool IsWorking { get; set; }
+    public string? AvatarPath { get; set; }
 }

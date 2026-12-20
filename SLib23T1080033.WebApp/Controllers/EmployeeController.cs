@@ -1,8 +1,12 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SLib23T1080033.BusinessLayer;
 using SLib23T1080033.Models.Entities;
 using SLib23T1080033.Models.DTOs;
+using SLib23T1080033.WebApp.Application;
 using SLib23T1080033.WebApp.Models;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
@@ -10,7 +14,8 @@ namespace SLib23T1080033.WebApp.Controllers;
 
 [Authorize(Roles = $"{WebUserRoles.Administrator}")]
 public class EmployeeController(
-    EmployeeService employeeService) : Controller
+    EmployeeService employeeService,
+    IFileStorageService fileStorageService) : Controller
 {
     [Authorize]
     [HttpGet]
@@ -68,8 +73,12 @@ public class EmployeeController(
             return View(model);
         }
 
+        string? uploadedAvatarPath = null;
         try
         {
+            if (model.AvatarFile is { Length: > 0 })
+                uploadedAvatarPath = await fileStorageService.SaveAvatarAsync(model.AvatarFile);
+
             var employee = new EmployeeDTO
             {
                 FirstName = model.FirstName,
@@ -77,7 +86,8 @@ public class EmployeeController(
                 DateOfBirth = model.DateOfBirth,
                 Email = model.Email,
                 Phone = model.Phone,
-                Address = model.Address
+                Address = model.Address,
+                AvatarPath = uploadedAvatarPath
             };
             await employeeService.AddAsync(employee, model.InitialPassword, model.RoleName);
             TempData["SuccessMessage"] = "Thêm nhân viên thành công.";
@@ -85,6 +95,7 @@ public class EmployeeController(
         }
         catch (Exception ex)
         {
+            fileStorageService.TryDelete(uploadedAvatarPath);
             ModelState.AddModelError(string.Empty, ex.Message);
             LoadRoles(model.RoleName);
             return View(model);
@@ -106,7 +117,8 @@ public class EmployeeController(
                 Email = employee.Email,
                 Phone = employee.Phone,
                 Address = employee.Address,
-                IsWorking = employee.IsWorking
+                IsWorking = employee.IsWorking,
+                AvatarPath = employee.AvatarPath
             });
         }
         catch (Exception ex)
@@ -126,18 +138,54 @@ public class EmployeeController(
         if (!ModelState.IsValid)
             return View(employee);
 
+        EmployeeDTO existingEmployee;
         try
         {
+            existingEmployee = await employeeService.GetAsync(id);
+            employee.IsWorking = existingEmployee.IsWorking;
+            employee.AvatarPath = existingEmployee.AvatarPath;
+        }
+        catch (Exception ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+            return RedirectToAction(nameof(Index));
+        }
+
+        var previousAvatarPath = existingEmployee.AvatarPath;
+        string? newAvatarPath = null;
+        try
+        {
+            if (employee.AvatarFile is { Length: > 0 })
+            {
+                newAvatarPath = await fileStorageService.SaveAvatarAsync(employee.AvatarFile);
+                employee.AvatarPath = newAvatarPath;
+            }
+            else if (employee.RemoveAvatar)
+            {
+                employee.AvatarPath = null;
+            }
+
             var newPassword = string.IsNullOrWhiteSpace(employee.NewPassword)
                 ? null
                 : employee.NewPassword;
 
             await employeeService.UpdateAsync(id, employee, newPassword);
+
+            if ((newAvatarPath is not null || employee.RemoveAvatar)
+                && !string.Equals(previousAvatarPath, employee.AvatarPath, StringComparison.OrdinalIgnoreCase))
+            {
+                fileStorageService.TryDelete(previousAvatarPath);
+            }
+
+            await RefreshCurrentUserClaimsIfSelfAsync(id, employee);
+
             TempData["SuccessMessage"] = "Cập nhật nhân viên thành công.";
             return RedirectToAction(nameof(Index));
         }
         catch (Exception ex)
         {
+            fileStorageService.TryDelete(newAvatarPath);
+            employee.AvatarPath = previousAvatarPath;
             ModelState.AddModelError(string.Empty, ex.Message);
             return View(employee);
         }
@@ -182,7 +230,9 @@ public class EmployeeController(
     {
         try
         {
+            var existing = await employeeService.GetAsync(id);
             await employeeService.DeleteAsync(id);
+            fileStorageService.TryDelete(existing.AvatarPath);
             TempData["SuccessMessage"] = "Xóa nhân viên thành công.";
         }
         catch (Exception ex)
@@ -191,6 +241,40 @@ public class EmployeeController(
         }
 
         return RedirectToAction(nameof(Index));
+    }
+
+    private async Task RefreshCurrentUserClaimsIfSelfAsync(int editedEmployeeId, EmployeeDTO updatedEmployee)
+    {
+        var currentUser = User.GetUserData();
+        if (currentUser is null
+            || !int.TryParse(currentUser.UserId, out var currentEmployeeId)
+            || currentEmployeeId != editedEmployeeId)
+        {
+            return;
+        }
+
+        var email = updatedEmployee.Email.Trim();
+        var displayName = $"{updatedEmployee.LastName.Trim()} {updatedEmployee.FirstName.Trim()}";
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, editedEmployeeId.ToString()),
+            new(nameof(WebUserData.UserId), editedEmployeeId.ToString()),
+            new(nameof(WebUserData.UserName), email),
+            new(nameof(WebUserData.DisplayName), displayName),
+            new(nameof(WebUserData.Email), email),
+            new(nameof(WebUserData.AvatarPath), updatedEmployee.AvatarPath ?? string.Empty),
+            new(ClaimTypes.Name, email),
+            new(ClaimTypes.Email, email)
+        };
+        if (currentUser.Roles is not null)
+            claims.AddRange(currentUser.Roles.Select(role => new Claim(ClaimTypes.Role, role)));
+
+        var authResult = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+        await HttpContext.SignInAsync(
+            CookieAuthenticationDefaults.AuthenticationScheme,
+            new ClaimsPrincipal(identity),
+            authResult.Properties ?? new AuthenticationProperties());
     }
 
     private void LoadRoles(string? selectedRole)

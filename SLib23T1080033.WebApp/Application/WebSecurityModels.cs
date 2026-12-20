@@ -12,6 +12,7 @@ public class WebUserData
     public string? UserName { get; set; }
     public string? DisplayName { get; set; }
     public string? Email { get; set; }
+    public string? AvatarPath { get; set; }
     public string? IP { get; set; }
     public string? SessionId { get; set; }
 
@@ -33,6 +34,7 @@ public class WebUserData
                 new Claim(nameof(UserName), UserName ?? ""),
                 new Claim(nameof(DisplayName), DisplayName ?? ""),
                 new Claim(nameof(Email), Email ?? ""),
+                new Claim(nameof(AvatarPath), AvatarPath ?? ""),
             };
             if (Roles != null)
                 foreach (var role in Roles)
@@ -97,6 +99,7 @@ public static class WebUserExtensions
             userData.UserName = principal.FindFirstValue(nameof(userData.UserName));
             userData.DisplayName = principal.FindFirstValue(nameof(userData.DisplayName));
             userData.Email = principal.FindFirstValue(nameof(userData.Email));
+            userData.AvatarPath = principal.FindFirstValue(nameof(userData.AvatarPath));
             userData.Roles = new List<string>();
             foreach (var claim in principal.FindAll(ClaimTypes.Role))
             {

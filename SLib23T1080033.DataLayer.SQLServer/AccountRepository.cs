@@ -11,7 +11,7 @@ public class AccountRepository(DbHelper dbHelper) : IAccountRepository
         using var connection = dbHelper.GetConnection();
 
         const string accountSql = """
-            SELECT EmployeeId, FirstName, LastName, Email, [Password], IsWorking
+            SELECT EmployeeId, FirstName, LastName, Email, [Password], IsWorking, AvatarPath
             FROM dbo.Employees
             WHERE Email = @Email
             """;

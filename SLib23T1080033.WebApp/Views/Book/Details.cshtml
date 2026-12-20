@@ -7,8 +7,7 @@
     ViewData["Title"] = "Chi tiết đầu sách";
     ViewBag.Description = "Thông tin biên mục và quản lý trực tiếp toàn bộ bản sao vật lý của đầu sách.";
     var copies = ViewBag.Copies as BookCopyPageDTO ?? new BookCopyPageDTO();
-    // shortcut: dùng ảnh demo hoangtube.jfif làm ảnh bìa mặc định, thay bằng ảnh mặc định chuẩn khi hoàn thiện upload ảnh bìa
-    var defaultCover = Url.Content("~/uploads/books/hoangtube.jfif");
+    var defaultCover = Url.Content("~/images/default-book-cover.jfif");
     var coverSrc = string.IsNullOrWhiteSpace(Model.CoverImagePath) ? defaultCover : Model.CoverImagePath;
 
     var categories = string.IsNullOrWhiteSpace(Model.CategoriesText)

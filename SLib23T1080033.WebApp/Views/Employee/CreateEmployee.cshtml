@@ -8,7 +8,7 @@
 <div class="container-fluid">
     <div class="row justify-content-center">
         <div class="col-xl-8 col-lg-10">
-            <form asp-action="CreateEmployee" method="post">
+            <form asp-action="CreateEmployee" method="post" enctype="multipart/form-data">
                 @Html.AntiForgeryToken()
                 <section class="card" aria-labelledby="employee-create-title">
                     <div class="card-header">
@@ -19,6 +19,22 @@
                     </div>
                     <div class="card-body">
                         <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small mb-3"></div>
+
+                        <div class="form-section-title">Ảnh đại diện</div>
+                        <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+                            <img id="createAvatarPreview" src="" alt="Xem trước ảnh đại diện"
+                                 class="slib-user-avatar slib-avatar-lg d-none" />
+                            <span id="createAvatarFallback" class="slib-user-avatar slib-avatar-lg" aria-hidden="true">
+                                <i class="bi bi-person fs-2"></i>
+                            </span>
+                            <div class="flex-grow-1" style="min-width: 240px;">
+                                <label asp-for="AvatarFile" class="form-label">Tải ảnh đại diện (không bắt buộc)</label>
+                                <input asp-for="AvatarFile" id="createAvatarInput" type="file"
+                                       accept=".jpg,.jpeg,.png,.webp,.jfif,.gif" class="form-control" />
+                                <span asp-validation-for="AvatarFile" class="text-danger small d-block mt-1"></span>
+                                <small class="form-text text-secondary">Hỗ trợ JPG, PNG, WEBP, GIF, JFIF (tối đa 5 MB).</small>
+                            </div>
+                        </div>
 
                         <div class="form-section-title">Thông tin cá nhân</div>
                         <div class="row">
@@ -103,4 +119,25 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const input = document.getElementById("createAvatarInput");
+            const preview = document.getElementById("createAvatarPreview");
+            const fallback = document.getElementById("createAvatarFallback");
+            if (!input || !preview || !fallback) return;
+
+            input.addEventListener("change", () => {
+                const file = input.files && input.files[0];
+                if (!file) {
+                    preview.src = "";
+                    preview.classList.add("d-none");
+                    fallback.classList.remove("d-none");
+                    return;
+                }
+                preview.src = URL.createObjectURL(file);
+                preview.classList.remove("d-none");
+                fallback.classList.add("d-none");
+            });
+        })();
+    </script>
 }

@@ -1,0 +1,150 @@
+@model SLib23T1080033.WebApp.Models.ProfileViewModel
+
+@{
+    ViewData["Title"] = "Hồ sơ cá nhân";
+    ViewBag.Description = "Xem thông tin tài khoản và cập nhật ảnh đại diện cá nhân.";
+
+    var nameParts = Model.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    var initials = nameParts.Length >= 2
+        ? $"{nameParts[0][0]}{nameParts[^1][0]}".ToUpperInvariant()
+        : Model.FullName[..Math.Min(2, Model.FullName.Length)].ToUpperInvariant();
+
+    string FormatRole(string role) => role switch
+    {
+        WebUserRoles.Administrator => "Quản trị viên",
+        WebUserRoles.Librarian => "Thủ thư",
+        WebUserRoles.Employee => "Nhân viên",
+        _ => role
+    };
+}
+
+<div class="container-fluid">
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle me-2" aria-hidden="true"></i>@successMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-circle me-2" aria-hidden="true"></i>@errorMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+        </div>
+    }
+
+    <div class="row g-4 justify-content-center">
+        <div class="col-xl-4 col-lg-5">
+            <section class="card h-100" aria-labelledby="profile-avatar-title">
+                <div class="card-header">
+                    <h2 id="profile-avatar-title" class="card-title">
+                        <span class="slib-header-icon" aria-hidden="true"><i class="bi bi-person-bounding-box"></i></span>
+                        Ảnh đại diện
+                    </h2>
+                </div>
+                <div class="card-body d-flex flex-column align-items-center text-center">
+                    <div class="mb-3">
+                        <img id="profileAvatarPreview"
+                             src="@(Model.AvatarPath ?? string.Empty)"
+                             alt="Ảnh đại diện @Model.FullName"
+                             class="slib-user-avatar slib-avatar-lg @(string.IsNullOrWhiteSpace(Model.AvatarPath) ? "d-none" : string.Empty)" />
+                        <span id="profileAvatarFallback"
+                              class="slib-user-avatar slib-avatar-lg @(string.IsNullOrWhiteSpace(Model.AvatarPath) ? string.Empty : "d-none")"
+                              aria-hidden="true">@initials</span>
+                    </div>
+
+                    <div class="fw-semibold text-dark">@Model.FullName</div>
+                    <small class="text-secondary mb-3">@Model.Email</small>
+
+                    <form asp-action="UpdateAvatar" method="post" enctype="multipart/form-data" class="w-100 text-start">
+                        @Html.AntiForgeryToken()
+                        <div class="mb-3">
+                            <label for="profileAvatarInput" class="form-label small fw-semibold">Chọn ảnh đại diện mới</label>
+                            <input id="profileAvatarInput" name="avatarFile" type="file"
+                                   accept=".jpg,.jpeg,.png,.webp,.jfif,.gif"
+                                   class="form-control form-control-sm" required />
+                            <small class="form-text text-secondary">Hỗ trợ JPG, PNG, WEBP, GIF, JFIF (tối đa 5 MB).</small>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-cloud-upload me-1" aria-hidden="true"></i>Cập nhật ảnh đại diện
+                        </button>
+                    </form>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.AvatarPath))
+                    {
+                        <form asp-action="UpdateAvatar" method="post" class="w-100 mt-2">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="removeAvatar" value="true" />
+                            <button type="submit" class="btn btn-outline-danger btn-sm w-100">
+                                <i class="bi bi-trash me-1" aria-hidden="true"></i>Xóa ảnh đại diện
+                            </button>
+                        </form>
+                    }
+                </div>
+            </section>
+        </div>
+
+        <div class="col-xl-6 col-lg-7">
+            <section class="card h-100" aria-labelledby="profile-info-title">
+                <div class="card-header">
+                    <h2 id="profile-info-title" class="card-title">
+                        <span class="slib-header-icon" aria-hidden="true"><i class="bi bi-person-vcard"></i></span>
+                        Thông tin tài khoản
+                    </h2>
+                </div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4 text-secondary fw-normal py-2">Họ và tên</dt>
+                        <dd class="col-sm-8 fw-semibold text-dark py-2 mb-0">@Model.FullName</dd>
+
+                        <dt class="col-sm-4 text-secondary fw-normal py-2 border-top">Email đăng nhập</dt>
+                        <dd class="col-sm-8 py-2 mb-0 border-top">@Model.Email</dd>
+
+                        <dt class="col-sm-4 text-secondary fw-normal py-2 border-top">Vai trò</dt>
+                        <dd class="col-sm-8 py-2 mb-0 border-top">
+                            @foreach (var role in Model.Roles)
+                            {
+                                <span class="badge bg-primary-subtle text-primary me-1">@FormatRole(role)</span>
+                            }
+                        </dd>
+
+                        <dt class="col-sm-4 text-secondary fw-normal py-2 border-top">Ngày sinh</dt>
+                        <dd class="col-sm-8 py-2 mb-0 border-top">@(Model.DateOfBirth?.ToString("dd/MM/yyyy") ?? "—")</dd>
+
+                        <dt class="col-sm-4 text-secondary fw-normal py-2 border-top">Số điện thoại</dt>
+                        <dd class="col-sm-8 py-2 mb-0 border-top">@(Model.Phone ?? "—")</dd>
+
+                        <dt class="col-sm-4 text-secondary fw-normal py-2 border-top">Địa chỉ</dt>
+                        <dd class="col-sm-8 py-2 mb-0 border-top">@(Model.Address ?? "—")</dd>
+                    </dl>
+                </div>
+                <div class="card-footer d-flex justify-content-between align-items-center">
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Về trang chủ
+                    </a>
+                    <small class="text-secondary">Liên hệ quản trị viên nếu cần thay đổi thông tin cá nhân.</small>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const input = document.getElementById("profileAvatarInput");
+            const preview = document.getElementById("profileAvatarPreview");
+            const fallback = document.getElementById("profileAvatarFallback");
+            if (!input || !preview || !fallback) return;
+
+            input.addEventListener("change", () => {
+                const file = input.files && input.files[0];
+                if (!file) return;
+                preview.src = URL.createObjectURL(file);
+                preview.classList.remove("d-none");
+                fallback.classList.add("d-none");
+            });
+        })();
+    </script>
+}

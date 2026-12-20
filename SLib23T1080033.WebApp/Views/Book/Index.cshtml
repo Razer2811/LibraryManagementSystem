@@ -4,8 +4,7 @@
     ViewData["Title"] = "Quản lý đầu sách";
     ViewBag.Description = "Tìm kiếm, lọc và quản lý thông tin đầu sách cùng các bản sao vật lý.";
     var includeInactive = ViewBag.IncludeInactive is true;
-    // shortcut: dùng ảnh demo hoangtube.jfif làm ảnh bìa mặc định, thay bằng ảnh mặc định chuẩn khi hoàn thiện upload ảnh bìa
-    var defaultCover = Url.Content("~/uploads/books/hoangtube.jfif");
+    var defaultCover = Url.Content("~/images/default-book-cover.jfif");
 }
 
 <div class="container-fluid">

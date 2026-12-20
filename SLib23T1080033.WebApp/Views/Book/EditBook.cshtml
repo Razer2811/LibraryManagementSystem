@@ -3,7 +3,7 @@
 @{
     ViewData["Title"] = "Cập nhật đầu sách";
     ViewBag.Description = "Chỉnh sửa thông tin thư mục, ảnh bìa, tác giả và phân loại cho đầu sách.";
-    var defaultCover = Url.Content("~/uploads/books/hoangtube.jfif");
+    var defaultCover = Url.Content("~/images/default-book-cover.jfif");
     var coverPreviewSrc = string.IsNullOrWhiteSpace(Model.CoverImagePath) ? defaultCover : Model.CoverImagePath;
 }
 

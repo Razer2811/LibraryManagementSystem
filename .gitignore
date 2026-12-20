@@ -19,3 +19,6 @@
 .env.*
 !.env.example
 appsettings.Local.json
+
+# User uploads (stored outside project in SLibStorage)
+wwwroot/uploads/

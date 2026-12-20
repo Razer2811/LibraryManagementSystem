@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.StaticFiles;
+using Microsoft.Extensions.FileProviders;
 using SLib23T1080033.BusinessLayer;
 using SLib23T1080033.DataLayer.Interfaces;
 using SLib23T1080033.DataLayer.SQLServer;
@@ -29,6 +31,11 @@ builder.Services
 
 // Đăng ký phân quyền
 builder.Services.AddAuthorization();
+
+// Đăng ký dịch vụ lưu trữ tệp ngoài thư mục project (SLibStorage)
+builder.Services.Configure<FileStorageOptions>(
+    builder.Configuration.GetSection(FileStorageOptions.SectionName));
+builder.Services.AddSingleton<IFileStorageService, ExternalDiskFileStorageService>();
 
 // Đăng ký DbHelper
 builder.Services.AddScoped<DbHelper>();
@@ -99,6 +106,43 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
+
+// Phục vụ ảnh upload từ thư mục lưu trữ bên ngoài project
+var fileStorageOptions = builder.Configuration
+    .GetSection(FileStorageOptions.SectionName)
+    .Get<FileStorageOptions>() ?? new FileStorageOptions();
+
+var externalStorageRoot = fileStorageOptions.ResolveRootPath(app.Environment.ContentRootPath);
+Directory.CreateDirectory(externalStorageRoot);
+Directory.CreateDirectory(Path.Combine(
+    externalStorageRoot,
+    FileStorageOptions.NormalizeSubFolder(fileStorageOptions.BookCoversFolder, "books")));
+Directory.CreateDirectory(Path.Combine(
+    externalStorageRoot,
+    FileStorageOptions.NormalizeSubFolder(fileStorageOptions.AvatarsFolder, "avatar")));
+
+var allowedImageContentTypes = new FileExtensionContentTypeProvider(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+{
+    [".jpg"] = "image/jpeg",
+    [".jpeg"] = "image/jpeg",
+    [".jfif"] = "image/jpeg",
+    [".png"] = "image/png",
+    [".webp"] = "image/webp",
+    [".gif"] = "image/gif"
+});
+
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(externalStorageRoot),
+    RequestPath = fileStorageOptions.NormalizedRequestPath,
+    ContentTypeProvider = allowedImageContentTypes,
+    ServeUnknownFileTypes = false,
+    OnPrepareResponse = ctx =>
+    {
+        ctx.Context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+        ctx.Context.Response.Headers["Cache-Control"] = "public,max-age=604800";
+    }
+});
 
 app.UseRouting();
 

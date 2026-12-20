@@ -307,7 +307,10 @@ public class BorrowingController(LoanService loanService) : Controller
     [HttpGet]
     public async Task<IActionResult> SearchMembers(string? keyword)
     {
-        var members = await loanService.SearchMembersForBorrowAsync(keyword, limit: 15);
+        if (string.IsNullOrWhiteSpace(keyword))
+            return Json(Array.Empty<MemberBorrowLookupDTO>());
+
+        var members = await loanService.SearchMembersForBorrowAsync(keyword, limit: 12);
         return Json(members);
     }
 
@@ -328,7 +331,10 @@ public class BorrowingController(LoanService loanService) : Controller
     [HttpGet]
     public async Task<IActionResult> SearchAvailableBooks(string? keyword)
     {
-        var books = await loanService.SearchAvailableBooksForRequestAsync(keyword, limit: 25);
+        if (string.IsNullOrWhiteSpace(keyword))
+            return Json(Array.Empty<BookBorrowLookupDTO>());
+
+        var books = await loanService.SearchAvailableBooksForRequestAsync(keyword, limit: 15);
         return Json(books);
     }
 

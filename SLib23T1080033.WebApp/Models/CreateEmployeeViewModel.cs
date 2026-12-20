@@ -34,4 +34,6 @@ public class CreateEmployeeViewModel
 
     [Required]
     public string RoleName { get; set; } = WebUserRoles.Employee;
+
+    public IFormFile? AvatarFile { get; set; }
 }

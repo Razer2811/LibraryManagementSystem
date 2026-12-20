@@ -4,6 +4,7 @@
     var actionName = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
     var sectionNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
+        ["Account"] = "Tài khoản",
         ["Home"] = "Tổng quan",
         ["Author"] = "Tác giả",
         ["Book"] = "Đầu sách",
@@ -36,6 +37,7 @@
 
     var userData = User.GetUserData();
     var displayName = string.IsNullOrWhiteSpace(userData?.DisplayName) ? "Thủ thư" : userData.DisplayName;
+    var avatarPath = string.IsNullOrWhiteSpace(userData?.AvatarPath) ? null : userData.AvatarPath;
     var nameParts = displayName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
     var initials = nameParts.Length >= 2
         ? $"{nameParts[0][0]}{nameParts[^1][0]}".ToUpperInvariant()
@@ -72,6 +74,10 @@
                                 {
                                     <li class="breadcrumb-item active" aria-current="page">@sectionName</li>
                                 }
+                                else if (controllerName.Equals("Account", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <li class="breadcrumb-item active" aria-current="page">@actionLabel</li>
+                                }
                                 else
                                 {
                                     <li class="breadcrumb-item">
@@ -104,16 +110,36 @@
         <ul class="navbar-nav ms-auto align-items-center">
             <li class="nav-item dropdown">
                 <a href="#" class="nav-link dropdown-toggle slib-user-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                    <span class="slib-user-avatar" aria-hidden="true">@initials</span>
+                    @if (avatarPath is not null)
+                    {
+                        <img src="@avatarPath" alt="Ảnh đại diện @displayName" class="slib-user-avatar" />
+                    }
+                    else
+                    {
+                        <span class="slib-user-avatar" aria-hidden="true">@initials</span>
+                    }
                     <span class="slib-user-name d-none d-md-inline">@displayName</span>
                 </a>
                 <div class="dropdown-menu dropdown-menu-end slib-user-dropdown">
-                    <div class="slib-user-dropdown-header">
-                        <div class="fw-semibold text-dark">@displayName</div>
-                        <small class="text-secondary">
-                            @(User.IsInRole(WebUserRoles.Administrator) ? "Quản trị viên hệ thống" : "Nhân viên thư viện")
-                        </small>
+                    <div class="slib-user-dropdown-header d-flex align-items-center gap-2">
+                        @if (avatarPath is not null)
+                        {
+                            <img src="@avatarPath" alt="Ảnh đại diện @displayName" class="slib-user-avatar slib-avatar-sm" />
+                        }
+                        else
+                        {
+                            <span class="slib-user-avatar slib-avatar-sm" aria-hidden="true">@initials</span>
+                        }
+                        <div class="min-w-0">
+                            <div class="fw-semibold text-dark text-truncate">@displayName</div>
+                            <small class="text-secondary">
+                                @(User.IsInRole(WebUserRoles.Administrator) ? "Quản trị viên hệ thống" : "Nhân viên thư viện")
+                            </small>
+                        </div>
                     </div>
+                    <a asp-controller="Account" asp-action="Profile" class="dropdown-item">
+                        <i class="bi bi-person-circle" aria-hidden="true"></i>Hồ sơ cá nhân
+                    </a>
                     <a asp-controller="Home" asp-action="Index" class="dropdown-item">
                         <i class="bi bi-grid" aria-hidden="true"></i>Tổng quan hệ thống
                     </a>

@@ -8,5 +8,6 @@ public class EmployeeLoginAccount
     public string Email { get; set; } = string.Empty;
     public string? Password { get; set; }
     public bool IsWorking { get; set; }
+    public string? AvatarPath { get; set; }
     public List<string> Roles { get; set; } = [];
 }

@@ -106,9 +106,25 @@
                         }
                         @foreach (var employee in Model.Items)
                         {
-                            var fullName = $"{employee.LastName} {employee.FirstName}";
+                            var fullName = $"{employee.LastName} {employee.FirstName}".Trim();
+                            var empParts = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                            var empInitials = empParts.Length >= 2
+                                ? $"{empParts[0][0]}{empParts[^1][0]}".ToUpperInvariant()
+                                : fullName[..Math.Min(2, fullName.Length)].ToUpperInvariant();
                             <tr>
-                                <td class="fw-semibold text-dark">@fullName</td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        @if (!string.IsNullOrWhiteSpace(employee.AvatarPath))
+                                        {
+                                            <img src="@employee.AvatarPath" alt="Ảnh đại diện @fullName" class="slib-user-avatar slib-avatar-sm" />
+                                        }
+                                        else
+                                        {
+                                            <span class="slib-user-avatar slib-avatar-sm" aria-hidden="true">@empInitials</span>
+                                        }
+                                        <span class="fw-semibold text-dark">@fullName</span>
+                                    </div>
+                                </td>
                                 <td>
                                     <div>@employee.Email</div>
                                     <small class="text-secondary">@(employee.Phone ?? "—")</small>

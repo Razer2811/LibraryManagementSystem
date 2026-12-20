@@ -79,9 +79,23 @@ public class EmployeeService
         existing.Email = submittedEmployee.Email;
         existing.Phone = submittedEmployee.Phone;
         existing.Address = submittedEmployee.Address;
+        existing.AvatarPath = submittedEmployee.AvatarPath;
 
         if (await _repository.UpdateAsync(existing, newPassword) == 0)
             throw new InvalidOperationException("Không thể cập nhật nhân viên.");
+    }
+
+    public async Task UpdateAvatarAsync(int id, string? avatarPath)
+    {
+        ValidateId(id);
+        var normalized = NormalizeOptional(avatarPath);
+        if (normalized is { Length: > 500 })
+            throw new ArgumentException("Đường dẫn ảnh đại diện không được vượt quá 500 ký tự.");
+
+        _ = await GetAsync(id);
+
+        if (await _repository.UpdateAvatarPathAsync(id, normalized) == 0)
+            throw new InvalidOperationException("Không thể cập nhật ảnh đại diện.");
     }
 
     public async Task SetWorkingAsync(int id, bool working)
@@ -145,6 +159,8 @@ public class EmployeeService
             throw new ArgumentException("Số điện thoại không được vượt quá 50 ký tự.");
         if (employee.Address?.Trim().Length > 255)
             throw new ArgumentException("Địa chỉ không được vượt quá 255 ký tự.");
+        if (employee.AvatarPath?.Trim().Length > 500)
+            throw new ArgumentException("Đường dẫn ảnh đại diện không được vượt quá 500 ký tự.");
     }
 
     private static void NormalizeEmployee(EmployeeDTO employee)
@@ -154,6 +170,7 @@ public class EmployeeService
         employee.Email = employee.Email.Trim();
         employee.Phone = NormalizeOptional(employee.Phone);
         employee.Address = NormalizeOptional(employee.Address);
+        employee.AvatarPath = NormalizeOptional(employee.AvatarPath);
     }
 
     private static string? NormalizeOptional(string? value)

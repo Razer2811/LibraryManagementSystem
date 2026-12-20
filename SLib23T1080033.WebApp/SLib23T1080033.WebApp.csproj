@@ -14,8 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="wwwroot\uploads\books\" />
-    <Folder Include="wwwroot\uploads\avatars\" />
+    <Folder Include="wwwroot\images\" />
   </ItemGroup>
 
 </Project>

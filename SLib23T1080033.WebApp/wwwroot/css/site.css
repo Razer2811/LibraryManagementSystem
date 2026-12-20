@@ -203,6 +203,26 @@ a:hover {
   font-weight: 700;
   letter-spacing: 0.02em;
   flex-shrink: 0;
+  overflow: hidden;
+}
+
+img.slib-user-avatar {
+  display: inline-block;
+  object-fit: cover;
+  background: var(--slib-surface-subtle);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+}
+
+.slib-user-avatar.slib-avatar-sm {
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 0.82rem;
+}
+
+.slib-user-avatar.slib-avatar-lg {
+  width: 5.5rem;
+  height: 5.5rem;
+  font-size: 1.75rem;
 }
 
 .slib-user-name {

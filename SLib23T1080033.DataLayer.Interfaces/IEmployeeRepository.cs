@@ -13,6 +13,7 @@ public interface IEmployeeRepository
     Task<EmployeeDTO?> GetAsync(int id);
     Task<int> AddAsync(EmployeeDTO employee, string password, string roleName);
     Task<int> UpdateAsync(EmployeeDTO employee, string? newPassword);
+    Task<int> UpdateAvatarPathAsync(int id, string? avatarPath);
     Task<int> UpdateWorkingStatusAsync(int id, bool currentValue, bool newValue);
     Task<int> DeleteAsync(int id);
     Task<bool> IsInUseAsync(int id);

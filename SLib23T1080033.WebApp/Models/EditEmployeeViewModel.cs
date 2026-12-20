@@ -8,4 +8,8 @@ public class EditEmployeeViewModel : EmployeeDTO
     [StringLength(50)]
     [DataType(DataType.Password)]
     public string? NewPassword { get; set; }
+
+    public IFormFile? AvatarFile { get; set; }
+
+    public bool RemoveAvatar { get; set; }
 }

@@ -1229,6 +1229,7 @@ public class LoanRepository : ILoanRepository
                 b.BookId,
                 b.Title,
                 b.ISBN,
+                b.CoverImagePath,
                 ISNULL(STUFF((
                     SELECT N', ' + a.AuthorName
                     FROM dbo.BookAuthors ba

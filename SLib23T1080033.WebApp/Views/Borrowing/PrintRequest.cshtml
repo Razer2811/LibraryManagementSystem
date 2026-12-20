@@ -5,6 +5,18 @@
     Layout = null;
     var req = Model.Request;
     var items = Model.Items;
+
+    var statusText = req.IsPending
+        ? (req.IsExpired ? "Đã quá hạn lấy sách" : "Chờ lấy sách")
+        : req.IsConverted
+            ? "Đã lập phiếu mượn"
+            : "Đã hủy";
+
+    var statusPillClass = req.IsPending
+        ? (req.IsExpired ? "slip-pill-danger" : "slip-pill-amber")
+        : req.IsConverted
+            ? "slip-pill-success"
+            : "slip-pill-muted";
 }
 
 <!doctype html>
@@ -15,256 +27,204 @@
     <title>Phiếu tạm lấy sách — @req.RequestCode</title>
     <link rel="stylesheet" href="~/lib/bootstrap/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/lib/adminlte/css/adminlte.css" />
-    <style>
-        body {
-            background: #f1f5f9;
-            color: #0f172a;
-            font-family: "Inter", system-ui, -apple-system, sans-serif;
-            margin: 0;
-        }
-
-        .print-toolbar {
-            position: sticky;
-            top: 0;
-            z-index: 10;
-            background: #ffffff;
-            border-bottom: 1px solid #e2e8f0;
-            padding: 0.75rem 1.25rem;
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            align-items: center;
-            gap: 0.75rem;
-        }
-
-        .print-sheet {
-            max-width: 210mm;
-            margin: 1.5rem auto;
-            padding: 16mm;
-            background: #ffffff;
-            border-radius: 0.5rem;
-            box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
-        }
-
-        .slip-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            gap: 1rem;
-            border-bottom: 2px solid #0f172a;
-            padding-bottom: 1rem;
-            margin-bottom: 1.25rem;
-        }
-
-        .slib-barcode-svg {
-            width: 190px;
-            height: 44px;
-            display: block;
-        }
-
-        .info-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 1rem;
-            margin-bottom: 1.25rem;
-            font-size: 0.9rem;
-        }
-
-        .info-box {
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            padding: 0.75rem 1rem;
-        }
-
-        .info-box h3 {
-            font-size: 0.78rem;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            color: #475569;
-            margin: 0 0 0.5rem 0;
-            font-weight: 700;
-        }
-
-        .info-row {
-            display: flex;
-            justify-content: space-between;
-            gap: 0.75rem;
-            margin-bottom: 0.25rem;
-        }
-
-        .info-row:last-child {
-            margin-bottom: 0;
-        }
-
-        .slip-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 0.9rem;
-            margin-bottom: 1.25rem;
-        }
-
-        .slip-table th,
-        .slip-table td {
-            border: 1px solid #cbd5e1;
-            padding: 0.6rem 0.7rem;
-            text-align: left;
-            vertical-align: top;
-        }
-
-        .slip-table th {
-            background: #f8fafc;
-            font-weight: 600;
-        }
-
-        .guide-box {
-            border: 1px dashed #64748b;
-            border-radius: 6px;
-            padding: 0.75rem 1rem;
-            background: #f8fafc;
-            font-size: 0.88rem;
-        }
-
-        @@media print {
-            @@page {
-                size: A4 portrait;
-                margin: 12mm;
-            }
-
-            body {
-                background: #ffffff;
-            }
-
-            .no-print {
-                display: none !important;
-            }
-
-            .print-sheet {
-                max-width: none;
-                margin: 0;
-                padding: 0;
-                box-shadow: none;
-                border-radius: 0;
-            }
+    <link rel="stylesheet" href="~/css/print-slip.css" asp-append-version="true" />
+    <style id="dynamicPageRule">
+        @@page {
+            size: A4 portrait;
+            margin: 12mm;
         }
     </style>
 </head>
 <body>
     <header class="print-toolbar no-print">
-        <div>
-            <div class="fw-bold">Phiếu tạm lấy sách · @req.RequestCode</div>
-            <div class="small text-secondary">Độc giả: @req.MemberFullName (@req.MemberCode) · @items.Count đầu sách</div>
-        </div>
-        <div class="d-flex flex-wrap gap-2">
-            <a asp-action="ConfirmRequest" asp-route-id="@req.LoanRequestId" class="btn btn-sm btn-success">
-                <i class="bi bi-upc-scan me-1" aria-hidden="true"></i>Quét mã &amp; Lập phiếu mượn
-            </a>
-            <a asp-action="Requests" class="btn btn-sm btn-outline-secondary">
-                Danh sách phiếu tạm
-            </a>
-            <button type="button" onclick="window.print()" class="btn btn-sm btn-primary">
-                <i class="bi bi-printer me-1" aria-hidden="true"></i>In phiếu tạm
-            </button>
+        <div class="print-toolbar-inner">
+            <div>
+                <div class="print-toolbar-title">Phiếu tạm lấy sách · <span class="mono">@req.RequestCode</span></div>
+                <div class="print-toolbar-sub">Độc giả: @req.MemberFullName (@req.MemberCode) · @items.Count đầu sách</div>
+            </div>
+            <div class="print-toolbar-actions">
+                <div class="paper-toggle" role="group" aria-label="Chọn khổ giấy in">
+                    <button type="button" id="btnPaperA4" class="active" data-paper="a4">Khổ A4</button>
+                    <button type="button" id="btnPaperA5" data-paper="a5">Khổ A5</button>
+                </div>
+                <a asp-action="ConfirmRequest" asp-route-id="@req.LoanRequestId" class="btn btn-sm btn-success">
+                    <i class="bi bi-upc-scan me-1" aria-hidden="true"></i>Quét mã &amp; Chốt phiếu
+                </a>
+                <a asp-action="Requests" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Danh sách
+                </a>
+                <button type="button" onclick="window.print()" class="btn btn-sm btn-primary">
+                    <i class="bi bi-printer me-1" aria-hidden="true"></i>In phiếu tạm
+                </button>
+            </div>
         </div>
     </header>
 
-    <main class="print-sheet">
-        <div class="slip-header">
+    <main id="printSheet" class="print-sheet slip-temp">
+        <section class="slip-header">
             <div>
-                <div class="small fw-bold text-uppercase text-secondary">Hệ thống quản lý thư viện SLib</div>
-                <h1 class="h4 fw-bold mb-1 mt-1">PHIẾU TẠM LẤY SÁCH</h1>
-                <div class="small text-secondary">
-                    (Phiếu hướng dẫn vị trí kệ — Chưa phải phiếu mượn chính thức)
+                <div class="slip-brand-row">
+                    <span class="slip-brand-mark" aria-hidden="true"><i class="bi bi-book-half"></i></span>
+                    <span class="slip-brand-name">Thư viện SLib · Hệ thống quản lý thư viện</span>
+                </div>
+                <h1 class="slip-title">PHIẾU TẠM LẤY SÁCH</h1>
+                <div class="slip-subtitle">
+                    <span class="slip-pill @statusPillClass">@statusText</span>
+                    <span>Phiếu hướng dẫn vị trí kệ — Chưa phải phiếu mượn chính thức</span>
                 </div>
             </div>
-            <div class="text-end">
-                @Html.Raw(Code128SvgGenerator.RenderSvg(req.RequestCode, 44))
-                <div class="fw-bold mt-1" style="font-family: ui-monospace, Consolas, monospace; letter-spacing: 0.06em;">
-                    @req.RequestCode
-                </div>
+            <div class="slip-barcode-box">
+                @Html.Raw(Code128SvgGenerator.RenderSvg(req.RequestCode, 42))
+                <div class="slip-barcode-code">@req.RequestCode</div>
             </div>
-        </div>
+        </section>
 
-        <div class="info-grid">
-            <div class="info-box">
-                <h3>Thông tin bạn đọc</h3>
-                <div class="info-row">
-                    <span class="text-secondary">Họ và tên:</span>
-                    <strong>@req.MemberFullName</strong>
+        <section class="slip-meta-grid" aria-label="Thông tin chung">
+            <div class="slip-meta-card">
+                <h2 class="slip-meta-title">
+                    <i class="bi bi-person-badge" aria-hidden="true"></i>Thông tin bạn đọc
+                </h2>
+                <div class="slip-meta-row">
+                    <span class="slip-meta-label">Họ và tên</span>
+                    <span class="slip-meta-value"><strong>@req.MemberFullName</strong></span>
                 </div>
-                <div class="info-row">
-                    <span class="text-secondary">Mã độc giả:</span>
-                    <strong>@req.MemberCode</strong>
+                <div class="slip-meta-row">
+                    <span class="slip-meta-label">Mã độc giả</span>
+                    <span class="slip-meta-value mono"><strong>@req.MemberCode</strong></span>
                 </div>
-                <div class="info-row">
-                    <span class="text-secondary">Loại độc giả:</span>
-                    <span>@req.MemberTypeName</span>
+                <div class="slip-meta-row">
+                    <span class="slip-meta-label">Loại độc giả</span>
+                    <span class="slip-meta-value">@req.MemberTypeName</span>
+                </div>
+                <div class="slip-meta-row">
+                    <span class="slip-meta-label">Liên hệ</span>
+                    <span class="slip-meta-value tabular-nums">@(req.MemberPhone ?? req.MemberEmail ?? "—")</span>
                 </div>
             </div>
 
-            <div class="info-box">
-                <h3>Thông tin phiếu tạm</h3>
-                <div class="info-row">
-                    <span class="text-secondary">Mã phiếu tạm:</span>
-                    <strong>@req.RequestCode</strong>
+            <div class="slip-meta-card">
+                <h2 class="slip-meta-title">
+                    <i class="bi bi-clipboard-check" aria-hidden="true"></i>Thông tin phiếu tạm
+                </h2>
+                <div class="slip-meta-row">
+                    <span class="slip-meta-label">Mã phiếu tạm</span>
+                    <span class="slip-meta-value mono"><strong>@req.RequestCode</strong></span>
                 </div>
-                <div class="info-row">
-                    <span class="text-secondary">Thời điểm lập:</span>
-                    <span>@req.CreatedAt.ToString("dd/MM/yyyy HH:mm")</span>
+                <div class="slip-meta-row">
+                    <span class="slip-meta-label">Thời điểm lập</span>
+                    <span class="slip-meta-value tabular-nums">@req.CreatedAt.ToString("dd/MM/yyyy HH:mm")</span>
                 </div>
-                <div class="info-row">
-                    <span class="text-secondary">Nhân viên hướng dẫn:</span>
-                    <span>@(string.IsNullOrWhiteSpace(req.EmployeeName) ? "—" : req.EmployeeName)</span>
+                <div class="slip-meta-row">
+                    <span class="slip-meta-label">Hiệu lực đến</span>
+                    <span class="slip-meta-value tabular-nums">@(req.ExpiresAt?.ToString("dd/MM/yyyy HH:mm") ?? "Trong ngày")</span>
+                </div>
+                <div class="slip-meta-row">
+                    <span class="slip-meta-label">Thủ thư lập</span>
+                    <span class="slip-meta-value">@(string.IsNullOrWhiteSpace(req.EmployeeName) ? "—" : req.EmployeeName)</span>
                 </div>
             </div>
-        </div>
+        </section>
 
-        <table class="slip-table">
-            <thead>
-                <tr>
-                    <th style="width: 45px; text-align: center;">STT</th>
-                    <th>Nhan đề tài liệu</th>
-                    <th style="width: 240px;">Vị trí khu / Tầng · Phòng · Kệ</th>
-                    <th style="width: 75px; text-align: center;">Đã lấy</th>
-                </tr>
-            </thead>
-            <tbody>
-                @for (var i = 0; i < items.Count; i++)
-                {
-                    var item = items[i];
+        <section aria-label="Danh sách đầu sách cần lấy">
+            <div class="slip-section-heading">
+                <h2>Danh mục tài liệu cần đi lấy</h2>
+                <span class="slip-section-count tabular-nums">Tổng cộng: @items.Count đầu sách</span>
+            </div>
+
+            <table class="slip-table">
+                <thead>
                     <tr>
-                        <td style="text-align: center;">@(i + 1)</td>
-                        <td>
-                            <div class="fw-semibold">@item.BookTitle</div>
-                            @if (!string.IsNullOrWhiteSpace(item.AuthorsText))
-                            {
-                                <div class="small text-secondary">Tác giả: @item.AuthorsText</div>
-                            }
-                            @if (!string.IsNullOrWhiteSpace(item.ISBN))
-                            {
-                                <div class="small text-secondary">ISBN: @item.ISBN</div>
-                            }
-                        </td>
-                        <td class="fw-semibold">@item.DisplayLocations</td>
-                        <td style="text-align: center; font-size: 1.1rem;">&#9744;</td>
+                        <th class="cell-center" style="width: 6%;">STT</th>
+                        <th style="width: 52%;">Nhan đề tài liệu</th>
+                        <th style="width: 32%;">Vị trí khu / Tầng · Phòng · Kệ</th>
+                        <th class="cell-center" style="width: 10%;">Đã lấy</th>
                     </tr>
-                }
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < items.Count; i++)
+                    {
+                        var item = items[i];
+                        <tr>
+                            <td class="cell-center tabular-nums">@(i + 1)</td>
+                            <td>
+                                <div class="book-title">@item.BookTitle</div>
+                                @if (!string.IsNullOrWhiteSpace(item.AuthorsText) || !string.IsNullOrWhiteSpace(item.ISBN))
+                                {
+                                    <div class="book-sub">
+                                        @if (!string.IsNullOrWhiteSpace(item.AuthorsText))
+                                        {
+                                            <span>Tác giả: @item.AuthorsText</span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(item.AuthorsText) && !string.IsNullOrWhiteSpace(item.ISBN))
+                                        {
+                                            <span> · </span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(item.ISBN))
+                                        {
+                                            <span class="tabular-nums">ISBN: @item.ISBN</span>
+                                        }
+                                    </div>
+                                }
+                            </td>
+                            <td class="location-text">@item.DisplayLocations</td>
+                            <td class="cell-center">
+                                <span class="check-square" aria-hidden="true"></span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="2">Tổng số đầu sách cần lấy (mỗi đầu sách lấy 01 bản sao)</td>
+                        <td colspan="2" class="cell-center tabular-nums">@items.Count cuốn</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </section>
 
         @if (!string.IsNullOrWhiteSpace(req.Notes))
         {
-            <div class="small mb-3">
+            <div class="slip-note">
                 <strong>Ghi chú:</strong> @req.Notes
             </div>
         }
 
-        <div class="guide-box">
-            <strong>Hướng dẫn cho bạn đọc:</strong>
-            <ol class="mb-0 mt-1 ps-3">
-                <li>Di chuyển đến đúng <strong>Khu / Tầng · Phòng · Kệ</strong> ghi trên phiếu để lấy các cuốn sách cần mượn (mỗi đầu sách chỉ lấy 01 bản sao).</li>
-                <li>Mang sách kèm phiếu tạm này quay lại <strong>Quầy thủ thư</strong> để quét mã vạch bản sao và lập <strong>Phiếu mượn chính thức</strong> trước khi mang sách ra khỏi thư viện.</li>
+        <section class="slip-guide" aria-label="Hướng dẫn cho bạn đọc">
+            <div class="slip-guide-title">
+                <i class="bi bi-signpost-split" aria-hidden="true"></i>Hướng dẫn quy trình lấy sách
+            </div>
+            <ol>
+                <li>Di chuyển đến đúng <strong>Vị trí khu / Tầng · Phòng · Kệ</strong> ghi trên phiếu để lấy tài liệu (mỗi đầu sách chỉ lấy <strong>01 bản sao</strong>).</li>
+                <li>Mang toàn bộ sách cùng phiếu tạm này quay lại <strong>Quầy thủ thư</strong> để quét mã vạch và lập <strong>Phiếu mượn chính thức</strong> trước khi rời thư viện.</li>
             </ol>
-        </div>
+        </section>
+
+        <footer class="slip-footer">
+            <span>Hệ thống quản lý thư viện SLib</span>
+            <span class="tabular-nums">Ngày in: @DateTime.Now.ToString("dd/MM/yyyy HH:mm")</span>
+        </footer>
     </main>
+
+    <script>
+        (() => {
+            const sheet = document.getElementById('printSheet');
+            const pageStyle = document.getElementById('dynamicPageRule');
+            const buttons = document.querySelectorAll('.paper-toggle button');
+
+            buttons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const paper = btn.getAttribute('data-paper');
+                    buttons.forEach(b => b.classList.toggle('active', b === btn));
+                    if (paper === 'a5') {
+                        sheet.classList.add('paper-a5');
+                        pageStyle.textContent = '@@page { size: A5 portrait; margin: 8mm; }';
+                    } else {
+                        sheet.classList.remove('paper-a5');
+                        pageStyle.textContent = '@@page { size: A4 portrait; margin: 12mm; }';
+                    }
+                });
+            });
+        })();
+    </script>
 </body>
 </html>

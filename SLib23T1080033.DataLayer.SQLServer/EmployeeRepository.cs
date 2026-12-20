@@ -32,7 +32,7 @@ public class EmployeeRepository : IEmployeeRepository
                   );
 
             SELECT e.EmployeeId, e.FirstName, e.LastName, e.DateOfBirth,
-                   e.Email, e.Phone, e.Address, e.IsWorking
+                   e.Email, e.Phone, e.Address, e.IsWorking, e.AvatarPath
             FROM dbo.Employees e
             WHERE (@IsWorking IS NULL OR e.IsWorking = @IsWorking)
               AND (
@@ -70,7 +70,7 @@ public class EmployeeRepository : IEmployeeRepository
 
         const string sql = """
             SELECT EmployeeId, FirstName, LastName, DateOfBirth,
-                   Email, Phone, Address, IsWorking
+                   Email, Phone, Address, IsWorking, AvatarPath
             FROM dbo.Employees
             WHERE EmployeeId = @Id
             """;
@@ -91,11 +91,11 @@ public class EmployeeRepository : IEmployeeRepository
         const string insertEmployeeSql = """
             INSERT INTO dbo.Employees
                 (FirstName, LastName, DateOfBirth, Email, Phone, Address,
-                 [Password], IsWorking)
+                 [Password], IsWorking, AvatarPath)
             OUTPUT INSERTED.EmployeeId
             VALUES
                 (@FirstName, @LastName, @DateOfBirth, @Email, @Phone, @Address,
-                 @Password, @IsWorking)
+                 @Password, @IsWorking, @AvatarPath)
             """;
 
         var employeeId = await connection.QuerySingleAsync<int>(
@@ -109,7 +109,8 @@ public class EmployeeRepository : IEmployeeRepository
                 employee.Phone,
                 employee.Address,
                 Password = password,
-                employee.IsWorking
+                employee.IsWorking,
+                employee.AvatarPath
             },
             transaction);
 
@@ -144,6 +145,7 @@ public class EmployeeRepository : IEmployeeRepository
                 Email = @Email,
                 Phone = @Phone,
                 Address = @Address,
+                AvatarPath = @AvatarPath,
                 [Password] = COALESCE(@NewPassword, [Password])
             WHERE EmployeeId = @EmployeeId
             """;
@@ -156,8 +158,26 @@ public class EmployeeRepository : IEmployeeRepository
             employee.Email,
             employee.Phone,
             employee.Address,
+            employee.AvatarPath,
             employee.EmployeeId,
             NewPassword = newPassword
+        });
+    }
+
+    public async Task<int> UpdateAvatarPathAsync(int id, string? avatarPath)
+    {
+        using var connection = _dbHelper.GetConnection();
+
+        const string sql = """
+            UPDATE dbo.Employees
+            SET AvatarPath = @AvatarPath
+            WHERE EmployeeId = @Id
+            """;
+
+        return await connection.ExecuteAsync(sql, new
+        {
+            Id = id,
+            AvatarPath = avatarPath
         });
     }
 

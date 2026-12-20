@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using SLib23T1080033.BusinessLayer;
 using SLib23T1080033.Models.DTOs;
 using SLib23T1080033.Models.Entities;
+using SLib23T1080033.WebApp.Application;
 using SLib23T1080033.WebApp.Models;
 
 namespace SLib23T1080033.WebApp.Controllers;
@@ -17,13 +18,8 @@ public class BookController(
     CategoryService categoryService,
     AuthorService authorService,
     LocationService locationService,
-    IWebHostEnvironment webHostEnvironment) : Controller
+    IFileStorageService fileStorageService) : Controller
 {
-    private const long MaxCoverImageBytes = 5 * 1024 * 1024;
-    private static readonly HashSet<string> AllowedCoverExtensions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".jpg", ".jpeg", ".png", ".webp", ".jfif", ".gif"
-    };
     [HttpGet]
     public async Task<IActionResult> Index(
         int? categoryId,
@@ -113,7 +109,7 @@ public class BookController(
         try
         {
             if (model.CoverImageFile is { Length: > 0 })
-                uploadedCoverPath = await SaveCoverImageAsync(model.CoverImageFile);
+                uploadedCoverPath = await fileStorageService.SaveBookCoverAsync(model.CoverImageFile);
 
             var newBookId = await bookService.AddBasicAsync(new Book
             {
@@ -136,7 +132,7 @@ public class BookController(
         }
         catch (Exception ex)
         {
-            TryDeleteUploadedCover(uploadedCoverPath);
+            fileStorageService.TryDelete(uploadedCoverPath);
             ModelState.AddModelError(string.Empty, ex.Message);
             await PopulateBookFormDropdownsAsync(model.PublisherId, model.LanguageId, onlyActive: true);
             return View(model);
@@ -193,12 +189,24 @@ public class BookController(
             return View(model);
         }
 
-        var previousCoverPath = model.CoverImagePath;
+        string? previousCoverPath;
+        try
+        {
+            var existingBook = await bookService.GetAsync(id);
+            previousCoverPath = existingBook.CoverImagePath;
+            model.CoverImagePath = previousCoverPath;
+        }
+        catch (Exception ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+            return RedirectToAction(nameof(Index));
+        }
+
         string? newCoverPath = null;
         try
         {
             if (model.CoverImageFile is { Length: > 0 })
-                newCoverPath = await SaveCoverImageAsync(model.CoverImageFile);
+                newCoverPath = await fileStorageService.SaveBookCoverAsync(model.CoverImageFile);
 
             await bookService.UpdateFullAsync(
                 id,
@@ -220,14 +228,14 @@ public class BookController(
                 model.AssignedCategoryIds);
 
             if (newCoverPath is not null && !string.Equals(previousCoverPath, newCoverPath, StringComparison.OrdinalIgnoreCase))
-                TryDeleteUploadedCover(previousCoverPath);
+                fileStorageService.TryDelete(previousCoverPath);
 
             TempData["SuccessMessage"] = "Cập nhật thông tin đầu sách thành công.";
             return RedirectToAction(nameof(Index));
         }
         catch (Exception ex)
         {
-            TryDeleteUploadedCover(newCoverPath);
+            fileStorageService.TryDelete(newCoverPath);
             ModelState.AddModelError(string.Empty, ex.Message);
             await PopulateEditLookupsAsync(model);
             return View(model);
@@ -385,42 +393,5 @@ public class BookController(
         ViewBag.ActiveLocations = new SelectList(
             allLocations.Where(l => l.IsActive).Select(l => new { l.LocationId, Display = FormatLocation(l) }),
             "LocationId", "Display");
-    }
-
-    private async Task<string> SaveCoverImageAsync(IFormFile file)
-    {
-        if (file.Length > MaxCoverImageBytes)
-            throw new ArgumentException("Ảnh bìa không được vượt quá 5 MB.");
-
-        var ext = Path.GetExtension(file.FileName);
-        if (string.IsNullOrWhiteSpace(ext) || !AllowedCoverExtensions.Contains(ext))
-            throw new ArgumentException("Chỉ hỗ trợ ảnh định dạng JPG, JPEG, PNG, WEBP, JFIF hoặc GIF.");
-
-        var folder = Path.Combine(webHostEnvironment.WebRootPath, "uploads", "books");
-        Directory.CreateDirectory(folder);
-
-        var fileName = $"{Guid.NewGuid():N}{ext.ToLowerInvariant()}";
-        var physicalPath = Path.Combine(folder, fileName);
-
-        await using var stream = new FileStream(physicalPath, FileMode.Create);
-        await file.CopyToAsync(stream);
-
-        return $"/uploads/books/{fileName}";
-    }
-
-    private void TryDeleteUploadedCover(string? webPath)
-    {
-        if (string.IsNullOrWhiteSpace(webPath) ||
-            !webPath.StartsWith("/uploads/books/", StringComparison.OrdinalIgnoreCase) ||
-            webPath.Equals("/uploads/books/hoangtube.jfif", StringComparison.OrdinalIgnoreCase))
-            return;
-
-        var fileName = Path.GetFileName(webPath);
-        if (string.IsNullOrWhiteSpace(fileName))
-            return;
-
-        var physicalPath = Path.Combine(webHostEnvironment.WebRootPath, "uploads", "books", fileName);
-        if (System.IO.File.Exists(physicalPath))
-            System.IO.File.Delete(physicalPath);
     }
 }

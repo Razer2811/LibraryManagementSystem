@@ -1,0 +1,634 @@
+/* ==========================================================================
+   SLib Print Slip Design System (Phiếu tạm lấy sách & Phiếu mượn tài liệu)
+   ========================================================================== */
+
+:root {
+    --slip-navy: #0f294a;
+    --slip-accent: #1d4ed8;
+    --slip-amber: #b45309;
+    --slip-amber-bg: #fffbeb;
+    --slip-amber-border: #fde68a;
+    --slip-ink: #0f172a;
+    --slip-muted: #475569;
+    --slip-subtle: #64748b;
+    --slip-border: #dbe3ee;
+    --slip-border-strong: #cbd5e1;
+    --slip-surface: #f8fafc;
+    --slip-canvas: #e9eef5;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    background: var(--slip-canvas);
+    color: var(--slip-ink);
+    font-family: "Segoe UI", "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+.mono {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+/* ---------- Screen Toolbar (Hidden on Print) ---------- */
+.print-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--slip-border);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    padding: 0.7rem 1.25rem;
+}
+
+.print-toolbar-inner {
+    max-width: 210mm;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.print-toolbar-title {
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--slip-ink);
+    line-height: 1.25;
+}
+
+.print-toolbar-sub {
+    font-size: 0.8rem;
+    color: var(--slip-subtle);
+}
+
+.print-toolbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.paper-toggle {
+    display: inline-flex;
+    background: #f1f5f9;
+    border: 1px solid var(--slip-border);
+    border-radius: 6px;
+    padding: 2px;
+}
+
+.paper-toggle button {
+    border: 0;
+    background: transparent;
+    color: var(--slip-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.28rem 0.65rem;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.paper-toggle button.active {
+    background: #ffffff;
+    color: var(--slip-navy);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+/* ---------- Paper Sheet ---------- */
+.print-sheet {
+    width: 210mm;
+    max-width: calc(100% - 1.5rem);
+    min-height: 270mm;
+    margin: 1.5rem auto 2.5rem;
+    padding: 14mm 15mm 13mm;
+    background: #ffffff;
+    border-radius: 8px;
+    border-top: 4px solid var(--slip-navy);
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1);
+    display: flex;
+    flex-direction: column;
+}
+
+.print-sheet.slip-temp {
+    border-top-color: var(--slip-amber);
+}
+
+.print-sheet.paper-a5 {
+    width: 148mm;
+    min-height: 195mm;
+    padding: 9mm 10mm;
+    font-size: 12.2px;
+}
+
+.print-sheet.paper-a5 .slip-title {
+    font-size: 1.15rem;
+}
+
+.print-sheet.paper-a5 .slip-barcode-box {
+    min-width: 150px;
+    padding: 0.35rem 0.5rem;
+}
+
+.print-sheet.paper-a5 .slib-barcode-svg {
+    width: 136px;
+    height: 36px;
+}
+
+.print-sheet.paper-a5 .slip-meta-grid {
+    gap: 0.6rem;
+}
+
+.print-sheet.paper-a5 .slip-meta-row {
+    grid-template-columns: 88px 1fr;
+}
+
+.print-sheet.paper-a5 .slip-table th,
+.print-sheet.paper-a5 .slip-table td {
+    padding: 0.42rem 0.48rem;
+}
+
+.print-sheet.paper-a5 .signature-space {
+    height: 48px;
+}
+
+/* ---------- Slip Header ---------- */
+.slip-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.25rem;
+    padding-bottom: 0.95rem;
+    margin-bottom: 1.15rem;
+    border-bottom: 1.5px solid var(--slip-navy);
+}
+
+.slip-temp .slip-header {
+    border-bottom-color: #d97706;
+}
+
+.slip-brand-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.35rem;
+}
+
+.slip-brand-mark {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: var(--slip-navy);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+}
+
+.slip-temp .slip-brand-mark {
+    background: var(--slip-amber);
+}
+
+.slip-brand-name {
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--slip-muted);
+}
+
+.slip-title {
+    margin: 0;
+    font-size: 1.42rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    color: var(--slip-navy);
+    line-height: 1.2;
+}
+
+.slip-temp .slip-title {
+    color: #92400e;
+}
+
+.slip-subtitle {
+    margin-top: 0.3rem;
+    font-size: 0.82rem;
+    color: var(--slip-subtle);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.slip-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.14rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    border: 1px solid transparent;
+}
+
+.slip-pill-amber {
+    background: var(--slip-amber-bg);
+    color: #92400e;
+    border-color: var(--slip-amber-border);
+}
+
+.slip-pill-navy {
+    background: #eff6ff;
+    color: #1e40af;
+    border-color: #bfdbfe;
+}
+
+.slip-pill-success {
+    background: #ecfdf5;
+    color: #065f46;
+    border-color: #a7f3d0;
+}
+
+.slip-pill-danger {
+    background: #fef2f2;
+    color: #991b1b;
+    border-color: #fecaca;
+}
+
+.slip-pill-muted {
+    background: #f1f5f9;
+    color: #475569;
+    border-color: #cbd5e1;
+}
+
+/* Barcode Block — perfectly centered SVG + code label */
+.slip-barcode-box {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0.45rem 0.7rem;
+    border: 1px solid var(--slip-border);
+    border-radius: 6px;
+    background: #ffffff;
+    min-width: 188px;
+}
+
+.slib-barcode-svg {
+    width: 170px;
+    height: 42px;
+    display: block;
+    margin: 0 auto;
+}
+
+.slip-barcode-code {
+    margin-top: 0.25rem;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--slip-ink);
+    text-align: center;
+}
+
+/* ---------- 2-Column Info Cards ---------- */
+.slip-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+    margin-bottom: 1.15rem;
+}
+
+.slip-meta-card {
+    background: var(--slip-surface);
+    border: 1px solid var(--slip-border);
+    border-radius: 6px;
+    padding: 0.7rem 0.9rem;
+}
+
+.slip-meta-title {
+    margin: 0 0 0.5rem 0;
+    padding-bottom: 0.35rem;
+    border-bottom: 1px solid var(--slip-border);
+    font-size: 0.73rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--slip-navy);
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.slip-meta-row {
+    display: grid;
+    grid-template-columns: 108px minmax(0, 1fr);
+    gap: 0.4rem;
+    font-size: 0.85rem;
+    padding: 0.16rem 0;
+    align-items: baseline;
+}
+
+.slip-meta-label {
+    color: var(--slip-subtle);
+}
+
+.slip-meta-value {
+    color: var(--slip-ink);
+    font-weight: 500;
+    word-break: break-word;
+}
+
+.slip-meta-value strong {
+    font-weight: 700;
+}
+
+/* ---------- Items Table ---------- */
+.slip-section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 0 0 0.45rem 0;
+}
+
+.slip-section-heading h2 {
+    margin: 0;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--slip-navy);
+}
+
+.slip-section-count {
+    font-size: 0.8rem;
+    color: var(--slip-subtle);
+    font-weight: 600;
+}
+
+.slip-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    margin-bottom: 1rem;
+    border: 1px solid var(--slip-border-strong);
+}
+
+.slip-table thead th {
+    background: #f1f5f9;
+    color: var(--slip-navy);
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.55rem 0.6rem;
+    border-bottom: 1.5px solid var(--slip-border-strong);
+    border-right: 1px solid var(--slip-border);
+    text-align: left;
+    vertical-align: middle;
+}
+
+.slip-table thead th:last-child,
+.slip-table tbody td:last-child {
+    border-right: 0;
+}
+
+.slip-table tbody tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+.slip-table tbody tr:nth-child(even) {
+    background: #fafcff;
+}
+
+.slip-table tbody td {
+    padding: 0.55rem 0.6rem;
+    border-bottom: 1px solid var(--slip-border);
+    border-right: 1px solid #eef2f6;
+    vertical-align: top;
+}
+
+.slip-table tfoot td {
+    background: #f8fafc;
+    border-top: 1.5px solid var(--slip-border-strong);
+    padding: 0.5rem 0.6rem;
+    font-size: 0.83rem;
+    font-weight: 600;
+    color: var(--slip-navy);
+}
+
+.cell-center {
+    text-align: center !important;
+}
+
+.cell-nowrap {
+    white-space: nowrap;
+}
+
+.book-title {
+    font-weight: 600;
+    color: var(--slip-ink);
+    line-height: 1.35;
+}
+
+.book-sub {
+    margin-top: 0.15rem;
+    font-size: 0.77rem;
+    color: var(--slip-subtle);
+    line-height: 1.35;
+}
+
+.barcode-chip {
+    display: inline-block;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--slip-ink);
+    background: #f1f5f9;
+    border: 1px solid var(--slip-border);
+    border-radius: 4px;
+    padding: 0.1rem 0.4rem;
+    white-space: nowrap;
+}
+
+.location-text {
+    font-weight: 600;
+    color: #1e3a5f;
+    line-height: 1.35;
+}
+
+.check-square {
+    display: inline-block;
+    width: 17px;
+    height: 17px;
+    border: 1.5px solid #475569;
+    border-radius: 3px;
+    background: #ffffff;
+    vertical-align: middle;
+}
+
+/* ---------- Notes & Guidance ---------- */
+.slip-note {
+    border-left: 3px solid var(--slip-navy);
+    background: var(--slip-surface);
+    border-radius: 0 6px 6px 0;
+    padding: 0.55rem 0.85rem;
+    font-size: 0.84rem;
+    margin-bottom: 0.95rem;
+    color: var(--slip-ink);
+    break-inside: avoid;
+}
+
+.slip-temp .slip-note {
+    border-left-color: var(--slip-amber);
+}
+
+.slip-guide {
+    border: 1px dashed #94a3b8;
+    border-radius: 6px;
+    padding: 0.7rem 0.95rem;
+    background: var(--slip-surface);
+    font-size: 0.82rem;
+    color: var(--slip-muted);
+    break-inside: avoid;
+}
+
+.slip-guide-title {
+    font-weight: 700;
+    color: var(--slip-ink);
+    margin-bottom: 0.3rem;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.slip-guide ol {
+    margin: 0;
+    padding-left: 1.15rem;
+}
+
+.slip-guide li {
+    margin-bottom: 0.22rem;
+}
+
+.slip-guide li:last-child {
+    margin-bottom: 0;
+}
+
+/* ---------- Signatures ---------- */
+.signature-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem;
+    margin-top: 1.5rem;
+    text-align: center;
+    font-size: 0.85rem;
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+.signature-role {
+    font-weight: 700;
+    color: var(--slip-ink);
+}
+
+.signature-hint {
+    font-size: 0.76rem;
+    font-style: italic;
+    color: var(--slip-subtle);
+}
+
+.signature-space {
+    height: 62px;
+}
+
+.signature-line {
+    width: 68%;
+    margin: 0 auto 0.35rem;
+    border-bottom: 1px dotted #94a3b8;
+}
+
+.signature-name {
+    font-weight: 600;
+    color: var(--slip-ink);
+    min-height: 1.2em;
+}
+
+/* ---------- Footer ---------- */
+.slip-footer {
+    margin-top: auto;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--slip-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.75rem;
+    color: var(--slip-subtle);
+}
+
+/* ---------- Responsive (Screen) ---------- */
+@media (max-width: 720px) {
+    .print-sheet {
+        padding: 1rem;
+        margin: 0.75rem auto;
+    }
+
+    .slip-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .slip-meta-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ---------- Print Media ---------- */
+@media print {
+    html,
+    body {
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .no-print {
+        display: none !important;
+    }
+
+    .print-sheet,
+    .print-sheet.paper-a5 {
+        width: 100% !important;
+        max-width: none !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+    }
+
+    .slip-footer {
+        margin-top: 1.25rem;
+    }
+}
